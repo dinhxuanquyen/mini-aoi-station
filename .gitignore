@@ -11,3 +11,5 @@ __pycache__/
 # Trọng số model
 *.pt
 runs/
+# File nén để gửi, không đưa lên GitHub
+*.zip
