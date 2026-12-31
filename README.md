@@ -21,21 +21,25 @@ Nhà máy trong dự án là giả định.
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -e ".[dev]"
 python scripts/download_data.py   # tải DeepPCB về data/
 python scripts/check_dataset.py   # đếm ảnh, kiểm tra nhãn
 python scripts/show_samples.py    # vẽ ảnh mẫu vào reports/step1/
+pytest                            # chạy kiểm thử
 ```
 
 ## Cấu trúc
 
 ```
-src/aoi/    dataset.py (đọc dữ liệu), template_compare.py (B1, bản nháp)
-scripts/    các lệnh chạy
-reports/    kết quả đã xuất
-tests/      kiểm thử (chưa có)
-data/       dữ liệu tải về, không đưa lên GitHub
+src/aoi/      thư viện chính: data/ (dữ liệu), inspection/ (kiểm tra)
+scripts/      lệnh chạy từ terminal
+tests/        kiểm thử
+docs/         tài liệu
+reports/      kết quả đã xuất
+data/         dữ liệu tải về, không đưa lên GitHub
 ```
+
+Chi tiết: [docs/architecture.md](docs/architecture.md). Quy ước nhánh và commit: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Dữ liệu
 
