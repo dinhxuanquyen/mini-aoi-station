@@ -5,6 +5,7 @@ Các bước: nhị phân hóa -> lấy điểm khác nhau -> xóa nhiễu mỏn
 
 B1 chỉ trả lời "khác mẫu ở đâu", không trả lời "đó là loại lỗi gì".
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -12,16 +13,16 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from aoi.dataset import Box
+from aoi.data.dataset import Box
 
 
 @dataclass(frozen=True)
 class CompareConfig:
-    threshold: int = 127   # mức xám tách đồng và nền
-    open_size: int = 3     # nhiễu mỏng hơn số này (pixel) bị xóa
-    merge_size: int = 9    # các mảnh cách nhau dưới khoảng này được nối lại
-    min_area: int = 20     # số pixel khác mẫu tối thiểu để tính là lỗi
-    padding: int = 8       # nới khung mỗi phía, vì nhãn gốc vẽ rộng hơn lỗi
+    threshold: int = 127  # mức xám tách đồng và nền
+    open_size: int = 3  # nhiễu mỏng hơn số này (pixel) bị xóa
+    merge_size: int = 9  # các mảnh cách nhau dưới khoảng này được nối lại
+    min_area: int = 20  # số pixel khác mẫu tối thiểu để tính là lỗi
+    padding: int = 8  # nới khung mỗi phía, vì nhãn gốc vẽ rộng hơn lỗi
 
 
 def difference_mask(test: np.ndarray, template: np.ndarray, cfg: CompareConfig) -> np.ndarray:

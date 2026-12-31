@@ -3,6 +3,7 @@
 Script này CỐ Ý không tính precision/recall: phần đó bạn tự viết.
 Nó chỉ đếm khung "chạm" nhau (giao nhau ít nhất 1 pixel), chưa xét IoU.
 """
+
 import argparse
 import csv
 import random
@@ -13,8 +14,8 @@ import cv2
 import numpy as np
 
 from _common import DATA_ROOT, REPORT_DIR
-from aoi.dataset import CLASS_NAMES, load_labels, load_split, read_gray, write_image
-from aoi.template_compare import CompareConfig, find_defects
+from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray, write_image
+from aoi.inspection.template_compare import CompareConfig, find_defects
 
 SEED = 2024
 GROUPS = {"tune": (0, 20), "eval": (20, 70)}  # hai nhóm không có ảnh chung
@@ -44,8 +45,10 @@ def main() -> None:
     parser.add_argument("--no-save", action="store_true", help="chỉ in, không ghi file")
     args = parser.parse_args()
     cfg = CompareConfig(
-        open_size=args.open_size, merge_size=args.merge_size,
-        min_area=args.min_area, padding=args.padding,
+        open_size=args.open_size,
+        merge_size=args.merge_size,
+        min_area=args.min_area,
+        padding=args.padding,
     )
 
     pool = load_split(DATA_ROOT, "trainval")

@@ -1,4 +1,5 @@
 """Đếm và kiểm tra DeepPCB. In kết quả và ghi reports/step1/dataset_check.txt."""
+
 import hashlib
 from collections import Counter
 
@@ -6,7 +7,7 @@ import cv2
 import numpy as np
 
 from _common import DATA_ROOT, REPORT_DIR
-from aoi.dataset import CLASS_NAMES, load_labels, load_split, read_gray
+from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray
 
 
 def main() -> None:

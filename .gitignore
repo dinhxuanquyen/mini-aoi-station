@@ -1,6 +1,6 @@
 # Dữ liệu tải về, không đưa lên GitHub
-data/*
-!data/.gitkeep
+/data/*
+!/data/.gitkeep
 # Khóa API
 .env
 # Python
@@ -8,6 +8,8 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+.ruff_cache/
+*.egg-info/
 # Trọng số model
 *.pt
 runs/

@@ -1,16 +1,21 @@
 """Vẽ 12 ảnh mẫu có khung lỗi và một bảng phóng to từng loại lỗi cạnh ảnh chuẩn."""
+
 import random
 
 import cv2
 import numpy as np
 
 from _common import DATA_ROOT, REPORT_DIR
-from aoi.dataset import CLASS_NAMES, load_labels, load_split, read_gray, write_image
+from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray, write_image
 
 SEED = 7
 COLORS = {  # màu BGR
-    1: (40, 40, 230), 2: (230, 120, 0), 3: (0, 150, 0),
-    4: (200, 0, 200), 5: (0, 130, 255), 6: (170, 150, 0),
+    1: (40, 40, 230),
+    2: (230, 120, 0),
+    3: (0, 150, 0),
+    4: (200, 0, 200),
+    5: (0, 130, 255),
+    6: (170, 150, 0),
 }
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -42,7 +47,7 @@ def class_crop(sample, box, size=120, zoom=3):
     y = min(max(cy - size // 2, 0), 640 - size)
     crops = []
     for path in (sample.template_path, sample.test_path):
-        crop = cv2.cvtColor(read_gray(path)[y:y + size, x:x + size], cv2.COLOR_GRAY2BGR)
+        crop = cv2.cvtColor(read_gray(path)[y : y + size, x : x + size], cv2.COLOR_GRAY2BGR)
         crop = cv2.resize(crop, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_NEAREST)
         p1 = ((box.x1 - x) * zoom, (box.y1 - y) * zoom)
         p2 = ((box.x2 - x) * zoom, (box.y2 - y) * zoom)
@@ -60,15 +65,17 @@ def main() -> None:
         if {b.class_id for boxes in labels for b in boxes} == set(CLASS_NAMES):
             break
 
-    tiles = [with_title(draw_boxes(read_gray(s.test_path), b), s.name) for s, b in zip(chosen, labels)]
-    sheet = np.vstack([np.hstack(tiles[i:i + 4]) for i in range(0, 12, 4)])
+    tiles = [with_title(draw_boxes(read_gray(s.test_path), b), s.name) for s, b in zip(chosen, labels, strict=True)]
+    sheet = np.vstack([np.hstack(tiles[i : i + 4]) for i in range(0, 12, 4)])
     write_image(REPORT_DIR / "12_anh_mau.png", sheet)
 
     crops = []
     for class_id, name in CLASS_NAMES.items():
-        sample, box = next((s, b) for s, boxes in zip(chosen, labels) for b in boxes if b.class_id == class_id)
+        sample, box = next(
+            (s, b) for s, boxes in zip(chosen, labels, strict=True) for b in boxes if b.class_id == class_id
+        )
         crops.append(with_title(class_crop(sample, box), f"{class_id} {name}: template | test ({sample.name})"))
-    write_image(REPORT_DIR / "6_loai_loi.png", np.vstack([np.hstack(crops[i:i + 2]) for i in (0, 2, 4)]))
+    write_image(REPORT_DIR / "6_loai_loi.png", np.vstack([np.hstack(crops[i : i + 2]) for i in (0, 2, 4)]))
     print("12 ảnh:", ", ".join(s.name for s in chosen))
 
 
