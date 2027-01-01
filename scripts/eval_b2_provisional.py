@@ -41,7 +41,8 @@ def count_touch(samples, inspect):
     for s in samples:
         template = read_gray(s.template_path)
         false_boards += bool(inspect(make_good_board(template, rng), template))
-    return f"{missed} / {total} | {extra} / {found_total} | {false_boards} / {len(samples)} | {statistics.median(times[3:]):.1f} ms"
+    speed = f"{statistics.median(times[3:]):.1f} ms"
+    return f"{missed} / {total} | {extra} / {found_total} | {false_boards} / {len(samples)} | {speed}"
 
 
 def main() -> None:
@@ -95,7 +96,7 @@ def main() -> None:
         "",
         "Bảng ĐẠT giả lập là ảnh mẫu val được làm lệch và nhiễu nhẹ. Báo một khung trở lên là báo nhầm cả bảng.",
         "",
-        "| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Bảng ĐẠT giả lập bị báo lỗi | Thời gian trung vị |",
+        "| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Bảng ĐẠT giả lập bị báo | Thời gian trung vị |",
         "|---|---|---|---|---|",
         f"| B1 so mẫu (CPU) | {b1} |",
         f"| B2 YOLO ({'GPU' if device == '0' else 'CPU'}) | {b2} |",
