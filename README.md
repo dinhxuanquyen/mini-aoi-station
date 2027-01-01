@@ -15,7 +15,7 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | B1: so ảnh với mẫu bằng OpenCV | Xong, cấu hình chọn trên ảnh train |
 | Số đo thô của B1 trên 50 ảnh val | Xong, xem bên dưới |
 | Đổi nhãn sang YOLO, precision, recall | Có đề bài và test, chưa viết |
-| B2: train YOLO26 nano | Xong bản đầu `v0-cpu`, số đo tạm bên dưới |
+| B2: train YOLO26 nano | Xong 6 bản, tốt nhất là `v2-mau`, số đo tạm bên dưới |
 | Chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chờ `metrics.py` |
 | Gán nhãn 20 ảnh tập và danh mục lỗi | Trang đã sẵn, chưa gán, chưa viết mô tả |
 | Phiếu 20 ảnh YOLO làm sai | Đã lọc và vẽ, chưa xếp nguyên nhân |
@@ -63,18 +63,18 @@ thì mép đường mạch bị báo nhầm. 45 trong 48 khung thừa nằm ở 
 
 ## Kết quả tạm của B2
 
-YOLO26 nano, train trên 800 ảnh bằng CPU, dừng sớm ở epoch 36, lấy bản epoch 16. Đo trên 200 ảnh val bằng bộ đo của
-Ultralytics (khớp khi IoU >= 0,5 và đúng loại). Bản này train với nhãn đổi bằng một hàm tạm nằm ngoài repo.
+Đo trên 200 ảnh val, chưa đụng tập test. Ba dòng cuối dùng luật chạm như bảng B1 ở trên, ngưỡng tin cậy 0,25.
 
-| Số đo | Kết quả |
-|---|---|
-| mAP50, mAP50-95 | 0,907 và 0,622 |
-| Precision, recall ở ngưỡng F1 cao nhất | 0,899 và 0,859 |
-| Precision, recall theo cách chấm của dự án | chưa đo |
-| Tập test | chưa đụng tới |
+| Số đo | B1 so mẫu | YOLO chỉ xem ảnh kiểm tra (`v2-goc`) | YOLO xem thêm ảnh mẫu (`v2-mau`) |
+|---|---|---|---|
+| mAP50 (bộ đo của Ultralytics) | không có | 0,882 | 0,953 |
+| Nhãn không được khung nào chạm | 44 / 1185 | 50 / 1185 | 13 / 1185 |
+| Khung không chạm nhãn nào | 133 / 1380 | 146 / 1371 | 10 / 1256 |
+| Bảng ĐẠT giả lập bị báo lỗi | 0 / 200 | 99 / 200 | 0 / 200 |
 
-Ngưỡng và epoch đều chọn trên chính tập val này nên các số hơi lạc quan. Chi tiết từng loại lỗi:
-[reports/step2/v0-cpu/so_do_tam_val.md](reports/step2/v0-cpu/so_do_tam_val.md).
+Precision, recall theo cách chấm của dự án: chưa đo. Epoch tốt nhất chọn trên chính tập val này nên các số hơi lạc quan.
+Mỗi bản mới train một lần, với nhãn đổi bằng một hàm tạm nằm ngoài repo. Cách thử và các giới hạn:
+[docs/experiments.md](docs/experiments.md).
 
 ## Kết quả trợ lý hỏi đáp
 

@@ -1,0 +1,24 @@
+{
+  "config": {
+    "model": "yolo26n.pt",
+    "imgsz": 640,
+    "epochs": 30,
+    "patience": 0,
+    "batch": 16,
+    "workers": 4,
+    "seed": 2024,
+    "hsv_h": 0.0,
+    "hsv_s": 0.0,
+    "hsv_v": 0.0,
+    "mosaic": 0.0,
+    "scale": 0.0,
+    "translate": 0.0
+  },
+  "data": "data/yolo/data.yaml",
+  "minutes": 45.1,
+  "resumed": false,
+  "device": "CPU x86_64",
+  "torch": "2.16.0+cu132",
+  "ultralytics": "8.4.271",
+  "python": "3.12.3"
+}
