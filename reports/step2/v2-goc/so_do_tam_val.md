@@ -27,4 +27,4 @@ Bảng ĐẠT giả lập là ảnh mẫu val được làm lệch và nhiễu n
 | Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Bảng ĐẠT giả lập bị báo | Thời gian trung vị |
 |---|---|---|---|---|
 | B1 so mẫu (CPU) | 44 / 1185 | 133 / 1380 | 0 / 200 | 7.7 ms |
-| B2 YOLO (CPU) | 50 / 1185 | 146 / 1371 | 99 / 200 | 25.5 ms |
+| B2 YOLO (CPU) | 50 / 1185 | 146 / 1371 | 100 / 200 | 25.5 ms |
