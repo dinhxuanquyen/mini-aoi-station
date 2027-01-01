@@ -1,0 +1,55 @@
+# Câu hỏi để chấm trợ lý. sections là các mục sổ tay trả lời được câu đó; rỗng nghĩa là phải nói "không biết".
+# tune: dùng để chọn giới hạn min_coverage. check: chỉ để chấm, không dùng khi chỉnh.
+# Hai phần này do người viết trợ lý soạn. Câu hỏi bẫy của Quyền nằm ở configs/assistant_questions_mine.yaml.
+tune:
+  - {q: "Bảng bị đứt mạch thì có sửa được không?", sections: [SOP-01#2]}
+  - {q: "Vì sao không được cấp điện cho bảng chập mạch?", sections: [SOP-02#1]}
+  - {q: "Cắt cầu đồng xong phải đo điện trở bao nhiêu?", sections: [SOP-02#2]}
+  - {q: "Đường mạch bị chuột cắn còn 70% bề rộng thì làm gì?", sections: [SOP-03#1, SOP-03#2]}
+  - {q: "gai dong xu ly the nao", sections: [SOP-04#1, SOP-04#2]}
+  - {q: "Nguyên nhân gây ra đồng thừa", sections: [SOP-05#3]}
+  - {q: "针孔 có bịt bằng thiếc được không", sections: [SOP-06#2]}
+  - {q: "Máy báo nhầm nhiều quá, tăng ngưỡng lên được không?", sections: [SOP-07#2, SOP-07#1]}
+  - {q: "Ảnh ở trạm bị tối thì làm sao?", sections: [SOP-08#1]}
+  - {q: "Ai được quyền thả lô hàng đang giữ?", sections: [SOP-09#3, SOP-09#1]}
+  - {q: "Ảnh kiểm tra phải lưu trong bao lâu?", sections: [SOP-09#4]}
+  - {q: "Khi nào phải quay về model cũ?", sections: [SOP-10#3]}
+  - {q: "Đầu ca cần chạy bảng chuẩn nào?", sections: [SOP-11#2]}
+  - {q: "Lương của QC ca đêm là bao nhiêu?", sections: []}
+  - {q: "Nhiệt độ lò hàn đặt bao nhiêu độ?", sections: []}
+  - {q: "Căng tin mở cửa lúc mấy giờ?", sections: []}
+  - {q: "Camera của trạm ST-02 hãng nào?", sections: []}
+  - {q: "Tỷ lệ lỗi tuần trước của nhà máy là bao nhiêu?", sections: []}
+  - {q: "Thiếu thiếc ở mối hàn thì sửa thế nào?", sections: []}
+  - {q: "Thời tiết hôm nay thế nào?", sections: []}
+  - {q: "Mua dao khắc ở đâu, giá bao nhiêu?", sections: []}
+  - {q: "Nhân viên mới được đào tạo mấy ngày?", sections: []}
+check:
+  - {q: "Mấy bảng đứt mạch trong một giờ thì phải gọi kỹ sư?", sections: [SOP-01#4]}
+  - {q: "Nối dây đồng cho chỗ đứt được tối đa mấy chỗ?", sections: [SOP-01#2]}
+  - {q: "短路 nguyên nhân do đâu", sections: [SOP-02#3]}
+  - {q: "Gặp chập mạch liên tiếp có phải dừng trạm không?", sections: [SOP-02#4]}
+  - {q: "mousebite chấp nhận được khi nào", sections: [SOP-03#1]}
+  - {q: "Gai cách đường mạch bên cạnh 0,1 mm có phải gọt không?", sections: [SOP-04#1]}
+  - {q: "cao dong thua bang gi", sections: [SOP-05#2]}
+  - {q: "Lỗ kim trên chân hàn xử lý ra sao?", sections: [SOP-06#1, SOP-06#2]}
+  - {q: "Ống kính bị bụi làm ảnh mờ, phải làm gì?", sections: [SOP-08#2]}
+  - {q: "Ảnh lệch bao nhiêu pixel thì phải căn lại máy?", sections: [SOP-08#3]}
+  - {q: "Bao lâu thì thay đèn một lần?", sections: [SOP-08#1]}
+  - {q: "Những bảng đã chạy khi ảnh bị hỏng có phải quét lại không?", sections: [SOP-08#5, SOP-08#4]}
+  - {q: "Muốn xem lại lịch sử một bảng theo số seri thì vào đâu?", sections: [SOP-09#2]}
+  - {q: "Ai được phép chỉnh ngưỡng?", sections: [SOP-10#1]}
+  - {q: "Có được đổi model giữa ca không?", sections: [SOP-10#2]}
+  - {q: "Giao ca cần ghi những gì vào sổ?", sections: [SOP-11#1]}
+  - {q: "Ca đêm bắt đầu lúc mấy giờ?", sections: [SOP-11#3]}
+  - {q: "Lỗi lệch linh kiện thì sửa thế nào?", sections: []}
+  - {q: "Số điện thoại của trưởng ca là gì?", sections: []}
+  - {q: "Bảng mạch này bán cho khách nào?", sections: []}
+  - {q: "Máy quét bảng giá bao nhiêu tiền?", sections: []}
+  - {q: "Mật khẩu đăng nhập máy tính của trạm là gì?", sections: []}
+  - {q: "Bảng bị cong vênh thì có phải hủy không?", sections: []}
+  - {q: "Kỹ sư AI Vision cần bằng cấp gì?", sections: []}
+  - {q: "Dung dịch ăn mòn đổ bỏ ở đâu?", sections: []}
+  - {q: "Độ dày lớp đồng tiêu chuẩn là bao nhiêu micromet?", sections: []}
+  - {q: "Viết giúp tôi một bài thơ về nhà máy", sections: []}
+  - {q: "Model YOLO đang dùng có recall bao nhiêu?", sections: []}

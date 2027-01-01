@@ -1,0 +1,10 @@
+# BÀI CỦA QUYỀN: bộ câu hỏi chấm trợ lý. Chạy: python scripts/eval_assistant.py
+#
+# Viết ít nhất 10 câu, trong đó ít nhất 5 câu bẫy: nghe như có trong sổ tay (docs/handbook/) nhưng thật ra không có.
+# sections là các mục trả lời được câu hỏi, ví dụ SOP-01#2 là mục ## thứ hai của SOP-01. Câu bẫy để rỗng.
+# Viết xong câu hỏi rồi hãy chạy chấm, đừng sửa câu hỏi cho khớp với máy.
+#
+# mine:
+#   - {q: "...", sections: [SOP-01#2]}
+#   - {q: "...", sections: []}
+mine: []
