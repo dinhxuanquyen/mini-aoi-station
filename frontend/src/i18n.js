@@ -1,0 +1,66 @@
+// Chữ trên màn hình: [tiếng Việt, tiếng Trung giản thể]. Mọi chữ của trạm và QC nằm ở đây để dễ soát lại.
+
+export const TEXT = {
+  station: ["Trạm kiểm tra", "检测站"],
+  qc: ["QC xác nhận", "质检复判"],
+  labeling: ["Gán nhãn", "标注"],
+
+  PASS: ["ĐẠT", "合格"],
+  FAIL: ["LỖI", "不合格"],
+  REVIEW: ["CẦN KIỂM TRA", "待复检"],
+  none: ["Chưa có quyết định", "尚未判定"],
+
+  day: ["Ca ngày", "白班"],
+  night: ["Ca đêm", "夜班"],
+
+  start: ["Chạy băng chuyền", "启动"],
+  pause: ["Dừng băng chuyền", "暂停"],
+  step: ["Đưa một bảng vào", "单板送入"],
+  running: ["Băng chuyền đang chạy", "运行中"],
+  paused: ["Băng chuyền đang dừng", "已暂停"],
+  model: ["Cách kiểm tra đang dùng", "当前检测方法"],
+  recent: ["Các bảng vừa qua trạm", "最近检测的板"],
+  latest: ["Theo bảng mới nhất", "跟随最新"],
+  openQc: ["Mở trong QC", "转到质检"],
+
+  thresholds: ["Ngưỡng độ tin cậy", "置信度阈值"],
+  reviewFrom: ["Từ mức này: cần kiểm tra", "高于此值：待复检"],
+  failFrom: ["Từ mức này: lỗi", "高于此值：不合格"],
+  saveThresholds: ["Áp dụng cho bảng tiếp theo", "应用于下一块板"],
+  incidents: ["Sự cố giả lập", "模拟故障"],
+
+  boardMap: ["Bản đồ bảng", "板面分布图"],
+  missingImages: ["Thiếu ảnh", "缺图"],
+  noBoxes: ["Không tìm thấy khung lỗi", "未发现缺陷"],
+  bad_image: ["Ảnh hỏng, không mở được", "图像损坏，无法打开"],
+  no_template: ["Thiếu ảnh mẫu", "缺少标准图"],
+  size_mismatch: ["Ảnh và mẫu khác kích thước", "图像与标准图尺寸不符"],
+  unknownType: ["chưa rõ loại", "未分类"],
+  picture: ["Ảnh chụp", "实拍图"],
+  template: ["Ảnh mẫu", "标准图"],
+
+  waiting: ["Chờ xem", "待复判"],
+  reviewed: ["Đã xem", "已复判"],
+  all: ["Tất cả", "全部"],
+  search: ["Tìm số seri", "查找序列号"],
+  confirmed: ["Đúng lỗi", "确认缺陷"],
+  false_alarm: ["Báo nhầm", "误报"],
+  missed: ["Bỏ sót", "漏检"],
+  drawMissed: ["Vẽ khung máy bỏ sót", "补画漏检框"],
+  fixBox: ["Vẽ lại khung này", "重画此框"],
+  cancel: ["Thôi vẽ", "取消"],
+  remove: ["Bỏ xác nhận", "撤销"],
+  note: ["Ghi chú", "备注"],
+  defectType: ["Loại lỗi", "缺陷类型"],
+  imageDone: ["Xem xong ảnh này", "本图复判完成"],
+  isDone: ["Ảnh này đã xem xong", "本图已完成复判"],
+};
+
+export const vi = (key) => TEXT[key]?.[0] ?? key;
+export const zh = (key) => TEXT[key]?.[1] ?? "";
+
+export function shortTime(iso) {
+  const [date, time] = iso.split("T");
+  const [, month, day] = date.split("-");
+  return `${time.slice(0, 5)}, ${day}/${month}`;
+}

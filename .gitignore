@@ -18,3 +18,7 @@ runs/
 # Ghi chú nội bộ, chỉ giữ trên máy
 /CONTRIBUTING.md
 /docs/architecture.md
+
+# Giao diện web
+node_modules/
+/frontend/dist/
