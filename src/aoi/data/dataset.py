@@ -9,15 +9,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# Mã loại lỗi gốc của DeepPCB. Số 0 là nền, không dùng.
-CLASS_NAMES = {
-    1: "open",
-    2: "short",
-    3: "mousebite",
-    4: "spur",
-    5: "copper",
-    6: "pin-hole",
-}
+from aoi.data.defect_names import DEFECT_NAMES
+
+# Tên gốc của DeepPCB theo mã loại lỗi.
+CLASS_NAMES = {class_id: name.en for class_id, name in DEFECT_NAMES.items()}
 
 
 @dataclass(frozen=True)

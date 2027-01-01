@@ -4,9 +4,11 @@ import random
 
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from _common import DATA_ROOT, REPORT_DIR
 from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray, write_image
+from aoi.data.defect_names import DEFECT_NAMES
 
 SEED = 7
 COLORS = {  # màu BGR
@@ -18,6 +20,16 @@ COLORS = {  # màu BGR
     6: (170, 150, 0),
 }
 FONT = cv2.FONT_HERSHEY_SIMPLEX
+# cv2.putText không vẽ được chữ Việt có dấu và chữ Trung, nên tiêu đề dùng font của máy (Windows, macOS, Linux).
+LATIN_FONTS = ("arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf")
+CHINESE_FONTS = (
+    "msyh.ttc",
+    "simsun.ttc",
+    "PingFang.ttc",
+    "STHeiti Medium.ttc",
+    "NotoSansCJK-Regular.ttc",
+    "wqy-zenhei.ttc",
+)
 
 
 def draw_boxes(gray, boxes):
@@ -37,7 +49,37 @@ def draw_boxes(gray, boxes):
 def with_title(image, title):
     bar = np.full((34, image.shape[1], 3), 255, np.uint8)
     cv2.putText(bar, title, (6, 24), FONT, 0.7, (0, 0, 0), 2, cv2.LINE_AA)
+    return with_bar(bar, image)
+
+
+def with_bar(bar, image):
     return cv2.copyMakeBorder(np.vstack([bar, image]), 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=(90, 90, 90))
+
+
+def load_font(names, size):
+    for name in names:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    raise SystemExit(f"Máy chưa có font nào trong số: {', '.join(names)}")
+
+
+def with_defect_title(image, class_id, sample_name):
+    """Thêm tiêu đề ba thứ tiếng: Anh, Việt, Trung kèm phiên âm."""
+    name = DEFECT_NAMES[class_id]
+    latin, chinese = load_font(LATIN_FONTS, 19), load_font(CHINESE_FONTS, 23)
+    bar = Image.new("RGB", (image.shape[1], 34), "white")
+    draw = ImageDraw.Draw(bar)
+    x = 6
+    for text, font in (
+        (f"{class_id} {name.en} | {name.vi} | ", latin),
+        (name.zh, chinese),
+        (f" {name.pinyin} | mẫu, kiểm tra ({sample_name})", latin),
+    ):
+        draw.text((x, 25), text, fill="black", font=font, anchor="ls")
+        x += draw.textlength(text, font=font)
+    return with_bar(np.asarray(bar), image)
 
 
 def class_crop(sample, box, size=120, zoom=3):
@@ -70,11 +112,11 @@ def main() -> None:
     write_image(REPORT_DIR / "12_anh_mau.png", sheet)
 
     crops = []
-    for class_id, name in CLASS_NAMES.items():
+    for class_id in CLASS_NAMES:
         sample, box = next(
             (s, b) for s, boxes in zip(chosen, labels, strict=True) for b in boxes if b.class_id == class_id
         )
-        crops.append(with_title(class_crop(sample, box), f"{class_id} {name}: template | test ({sample.name})"))
+        crops.append(with_defect_title(class_crop(sample, box), class_id, sample.name))
     write_image(REPORT_DIR / "6_loai_loi.png", np.vstack([np.hstack(crops[i : i + 2]) for i in (0, 2, 4)]))
     print("12 ảnh:", ", ".join(s.name for s in chosen))
 
