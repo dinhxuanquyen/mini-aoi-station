@@ -1,8 +1,7 @@
-# Thử nghiệm Bước 3: giống train_yolo.yaml, chỉ đổi đầu vào (thêm ảnh mẫu).
+# Thử nghiệm Bước 3: thêm ảnh mẫu vào đầu vào. Khác train_yolo.yaml ở phần biến đổi ảnh, lý do ghi bên dưới.
 model: yolo26n.pt
 imgsz: 640
 epochs: 60
-close_mosaic: 10
 patience: 0
 batch: 16
 workers: 4
@@ -11,3 +10,8 @@ seed: 2024
 hsv_h: 0.0
 hsv_s: 0.0
 hsv_v: 0.0
+# Ghép, thu nhỏ và dời ảnh đều chèn viền xám 114 vào cả ba kênh. Ở kênh "chỗ khác nhau", xám nghĩa là khác mẫu,
+# trong khi lúc chạy thật kênh này gần như toàn 0. Bản v1-mau train có viền xám và cho khung bị hẹp, nên tắt hết.
+mosaic: 0.0
+scale: 0.0
+translate: 0.0
