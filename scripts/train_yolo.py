@@ -11,6 +11,7 @@ import platform
 import shutil
 import sys
 import time
+from pathlib import Path
 
 import torch
 import ultralytics
@@ -24,6 +25,9 @@ CONFIG = ROOT / "configs" / "train_yolo.yaml"
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", default="v1", help="tên lần train, ví dụ v1")
+    parser.add_argument(
+        "--data", type=Path, default=YOLO_ROOT / "data.yaml", help="bộ dữ liệu khác, ví dụ khi train lại"
+    )
     parser.add_argument("--epochs", type=int, help="thay số epoch trong file cấu hình, ví dụ khi chỉ có CPU")
     parser.add_argument("--resume", action="store_true", help="train tiếp lần --name đang dở (máy tắt giữa chừng)")
     parser.add_argument("--smoke", action="store_true", help="chạy thử nhanh, kết quả không dùng để đánh giá")
@@ -33,7 +37,7 @@ def parse_args():
 
 def main() -> None:
     args = parse_args()
-    data = YOLO_ROOT / "data.yaml"
+    data = args.data.resolve()
     if not data.exists():
         sys.exit("Chưa có dữ liệu YOLO. Chạy python scripts/prepare_yolo.py trước.")
     if not torch.cuda.is_available() and not (args.cpu or args.smoke):
@@ -77,6 +81,7 @@ def main() -> None:
         shutil.copyfile(file, report / file.name)
     record = {
         "config": config,
+        "data": data.relative_to(ROOT).as_posix() if data.is_relative_to(ROOT) else data.name,
         "minutes": round(minutes, 1),  # nếu resumed là true thì chỉ tính phần chạy tiếp
         "resumed": args.resume,
         "device": torch.cuda.get_device_name(0) if device == 0 else f"CPU {platform.machine()}",
