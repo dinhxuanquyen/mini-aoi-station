@@ -6,6 +6,7 @@
 .stats-body.is-loading { opacity: 0.6; }
 .sheet { background: var(--panel); border-radius: 3px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .sheet.wide { grid-column: 1 / -1; }
+.sheet pre { margin: 0; padding: 10px; background: var(--sheet); border-radius: 3px; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
 
 .hour-chart { position: relative; min-width: 0; }
 .hour-scroll { overflow-x: auto; }
