@@ -37,6 +37,7 @@ class Settings:
     data_root: Path  # thư mục DeepPCB
     station_dir: Path  # cơ sở dữ liệu và ảnh của trạm
     model_dir: Path
+    train_report_dir: Path  # nơi scripts/train_yolo.py ghi lại cấu hình của từng lần train
     board: BoardPlan
     line: LineConfig
     thresholds: Thresholds
@@ -75,6 +76,7 @@ def load_settings() -> Settings:
         data_root=env_path("AOI_DATA_ROOT", ROOT / "data" / "DeepPCB"),
         station_dir=station_dir,
         model_dir=env_path("AOI_MODEL_DIR", ROOT / "models"),
+        train_report_dir=ROOT / "reports" / "step2",
         board=BoardPlan(**raw["board"]),
         line=LineConfig(
             stations=tuple(line["stations"]),

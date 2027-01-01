@@ -59,6 +59,7 @@ def station_settings(tiny_deeppcb, tmp_path):
         data_root=tiny_deeppcb,
         station_dir=tmp_path / "station",
         model_dir=tmp_path / "models",
+        train_report_dir=tmp_path / "train-reports",
         ticket=None,
         board=replace(base.board, rows=2, cols=3, defect_board_rate=1.0, max_defect_tiles=1),
         line=LineConfig(

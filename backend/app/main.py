@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import boards, labeling, station, stats
+from app.api import boards, labeling, models, station, stats
 from app.api.deps import Services
 from app.core.config import Settings, load_settings
 from app.db.connection import Database
@@ -13,13 +13,13 @@ from app.services.conveyor import Conveyor, NotReadyError
 from app.services.model_registry import ModelError, ModelRegistry
 
 # Trang mới: viết một file trong app/api có biến router, rồi thêm vào danh sách này.
-ROUTERS = (station.router, boards.router, stats.router, labeling.router)
+ROUTERS = (station.router, boards.router, stats.router, models.router, labeling.router)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     database = Database(settings.db_path)
-    registry = ModelRegistry(settings.model_dir)
+    registry = ModelRegistry(settings.model_dir, settings.train_report_dir)
     with database.connect() as db:
         registry.sync(db)
     conveyor = Conveyor(settings, database, registry)

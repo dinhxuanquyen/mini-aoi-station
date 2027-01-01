@@ -1,6 +1,7 @@
 """Các phiên bản model: tìm file trọng số, nạp model, đổi model và quay về bản cũ."""
 
 import hashlib
+import json
 import sqlite3
 from pathlib import Path
 
@@ -29,8 +30,9 @@ class ModelError(Exception):
 
 
 class ModelRegistry:
-    def __init__(self, model_dir: Path):
+    def __init__(self, model_dir: Path, train_report_dir: Path):
         self.model_dir = Path(model_dir)
+        self.train_report_dir = Path(train_report_dir)
         self._loaded: dict[int, Inspector] = {}
 
     def sync(self, db: sqlite3.Connection) -> None:
@@ -40,10 +42,21 @@ class ModelRegistry:
             models.add_version(db, B1_NAME, "b1", note="So với ảnh mẫu bằng OpenCV, không cần train")
         for file in sorted(self.model_dir.glob("*.pt")):
             if file.stem not in known and not file.stem.startswith(IGNORED_PREFIXES):
-                models.add_version(db, file.stem, "b2", file.name, sha256_of(file))
+                models.add_version(db, file.stem, "b2", file.name, sha256_of(file), self.describe(file.stem))
         if models.active(db) is None:
             first = next(m for m in models.all_versions(db) if m["name"] == B1_NAME)
             models.activate(db, first["id"], "Mặc định khi cài đặt")
+
+    def describe(self, name: str) -> str:
+        """Dữ liệu và cấu hình đã train, lấy từ train.json của lần train đó."""
+        report = self.train_report_dir / name / "train.json"
+        try:
+            record = json.loads(report.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return "Không có bản ghi của lần train này"
+        config = record.get("config", {})
+        data, device = record.get("data", "không rõ"), record.get("device", "không rõ máy")
+        return f"Dữ liệu {data}, tối đa {config.get('epochs', '?')} epoch, {device}"
 
     def load(self, model: sqlite3.Row) -> Inspector:
         if model["id"] not in self._loaded:

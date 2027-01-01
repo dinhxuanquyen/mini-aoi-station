@@ -37,6 +37,16 @@ def activate(db: sqlite3.Connection, model_id: int, reason: str) -> None:
     )
 
 
+def previous(db: sqlite3.Connection) -> sqlite3.Row | None:
+    """Model dùng ngay trước model hiện tại."""
+    current = active(db)
+    return db.execute(
+        "SELECT m.* FROM model_activations a JOIN model_versions m ON m.id = a.model_version_id"
+        " WHERE m.id <> ? ORDER BY a.id DESC LIMIT 1",
+        (current["id"],),
+    ).fetchone()
+
+
 def get(db: sqlite3.Connection, model_id: int) -> sqlite3.Row | None:
     return db.execute("SELECT * FROM model_versions WHERE id = ?", (model_id,)).fetchone()
 
