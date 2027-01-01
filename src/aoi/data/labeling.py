@@ -7,7 +7,7 @@ vì bài tập là tự gán 20 ảnh rồi mới so với nhãn gốc.
 import json
 import os
 import random
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,3 +75,22 @@ class LabelStore:
         temporary.write_text(json.dumps(asdict(doc), ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(temporary, path)
         return doc
+
+    def approved_samples(self, output: Path) -> list[Sample]:
+        """Ghi nhãn đã duyệt ra file kiểu DeepPCB trong output, để dùng chung đường xuất với nhãn gốc.
+
+        Bản nháp bị bỏ qua, vì chưa ai chịu trách nhiệm là nó đúng.
+        """
+        output = Path(output)
+        output.mkdir(parents=True, exist_ok=True)
+        for old in output.glob("*.txt"):
+            old.unlink()
+        samples = []
+        for name, sample in self.samples.items():
+            doc = self.load(name)
+            if doc.status != APPROVED:
+                continue
+            path = output / f"{name}.txt"
+            path.write_text("".join(f"{b.x1} {b.y1} {b.x2} {b.y2} {b.class_id}\n" for b in doc.boxes), encoding="utf-8")
+            samples.append(replace(sample, label_path=path))
+        return samples
