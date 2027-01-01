@@ -37,7 +37,7 @@ Trong Docker, model chỉ hiện sau khi file nằm trong thư mục `models/` t
 - Bộ train lại chọn epoch tốt nhất trên đúng hai nhóm dùng để so, nên điểm có thể hơi đẹp. Điểm đáng tin nhất vẫn là tập test, chấm một lần cuối.
 - Model không được đưa vào dùng khi chưa đo. Bảng cũ luôn giữ tên model đã kiểm tra nó.
 
-## So bốn model YOLO với B1
+## So năm model YOLO với B1
 
 Đo ngày 01/01/2027 trên 100 ảnh của hai nhóm dùng để so (660 nhãn) và 100 ảnh tốt giả lập, ngưỡng 0,25, chạy bằng CPU.
 
@@ -47,30 +47,40 @@ Trong Docker, model chỉ hiện sau khi file nằm trong thư mục `models/` t
 | `v0-cpu` | bản đầu, bị dừng sớm | 27 / 660 | 96 / 788 | 45 / 100 | 56 ms |
 | `v1-goc` | bản gốc, train đủ lịch | 30 / 660 | 128 / 818 | 53 / 100 | 44 ms |
 | `v1-sach` | thêm 200 ảnh mẫu với nhãn rỗng | 27 / 660 | 133 / 824 | 37 / 100 | 46 ms |
-| `v1-mau` | được xem kèm ảnh mẫu | 31 / 660 | 10 / 766 | 2 / 100 | 51 ms |
+| `v1-mau` | được xem kèm ảnh mẫu, lỗi viền xám khi train | 31 / 660 | 10 / 766 | 2 / 100 | 46 ms |
+| `v2-mau` | như `v1-mau`, đã sửa lỗi viền xám | 12 / 660 | 4 / 703 | 0 / 100 | 46 ms |
 
 Tăng ngưỡng thì bớt báo nhầm nhưng sót nhiều hơn. Mỗi ô ghi: ảnh tốt bị báo / nhãn không khung nào chạm.
 
-| Ngưỡng | `v1-goc` | `v1-sach` | `v1-mau` |
-|---|---|---|---|
-| 0,25 | 53 / 30 | 37 / 27 | 2 / 31 |
-| 0,40 | 39 / 69 | 22 / 45 | 1 / 82 |
-| 0,50 | 35 / 95 | 16 / 62 | 1 / 163 |
-| 0,60 | 28 / 143 | 6 / 90 | 0 / 278 |
+| Ngưỡng | `v1-goc` | `v1-sach` | `v1-mau` | `v2-mau` |
+|---|---|---|---|---|
+| 0,25 | 53 / 30 | 37 / 27 | 2 / 31 | 0 / 12 |
+| 0,40 | 39 / 69 | 22 / 45 | 1 / 82 | 0 / 13 |
+| 0,50 | 35 / 95 | 16 / 62 | 1 / 163 | 0 / 26 |
+| 0,60 | 28 / 143 | 6 / 90 | 0 / 278 | 0 / 37 |
 
 ### Đọc kết quả
 
 - Giả thuyết ban đầu: YOLO báo nhầm vì chưa từng thấy ảnh sạch. Kết quả: **chỉ đúng một phần**. Thêm ảnh sạch giảm báo nhầm từ 53 xuống 37,
   vẫn quá nhiều để dùng. Mỗi kiểu mới train một lần, và hai bản cùng dữ liệu gốc đã lệch nhau 45 với 53, nên mức giảm này cũng chưa chắc chắn.
 - Cho model xem kèm ảnh mẫu thì báo nhầm gần như hết, mà không sót thêm đáng kể. Khác biệt này lớn hơn nhiều so với độ lệch giữa các lần train.
-- `v1-mau` hợp với ngưỡng thấp. Đưa lên 0,50 là số nhãn bị sót tăng hơn 5 lần.
+- `v1-mau` bị lỗi lúc train: viền xám chèn vào ảnh làm khung bị hẹp. Sửa xong thành `v2-mau` thì số nhãn bị sót giảm từ 31 xuống 12,
+  và tăng ngưỡng lên 0,40 gần như không mất gì. Dùng `v2-mau`, đừng dùng `v1-mau`.
+- `v2-mau` sót ít hơn B1 (12 so với 40) và ít khung thừa hơn nhiều (4 so với 125), nhưng chậm hơn khoảng 5 lần.
 
-Chạy `v1-mau` trên trạm với 40 bảng giả lập: báo nhầm 5 / 36 bảng tốt, bắt được 4 / 4 bảng có lỗi.
-2% mỗi ảnh nghe rất nhỏ, nhưng mỗi bảng có 24 ảnh nên tính theo bảng thì cao hơn hẳn.
+Chạy trên trạm, cùng 40 bảng giả lập, ngưỡng 0,25:
+
+| | Bảng tốt bị báo | Bảng có lỗi bắt được |
+|---|---|---|
+| B1 | 0 / 36 | 4 / 4 |
+| `v1-mau` | 5 / 36 | 4 / 4 |
+| `v2-mau` | 2 / 36 | 4 / 4 |
+
+Mỗi bảng có 24 ảnh, nên báo nhầm rất hiếm ở từng ảnh vẫn có thể thành vài bảng bị chặn. 40 bảng là ít, chưa đủ để kết luận B1 hay `v2-mau` tốt hơn ở điểm này.
 
 ### Chưa chắc
 
 - "Chạm" chỉ cần giao nhau 1 pixel. Precision và recall: chưa đo.
-- Ảnh tốt giả lập được làm từ chính ảnh mẫu, nên B1 và `v1-mau` có lợi thế. Ảnh tốt chụp thật có thể cho kết quả xấu hơn.
+- Ảnh tốt giả lập được làm từ chính ảnh mẫu, nên B1 và hai bản `-mau` có lợi thế. Ảnh tốt chụp thật có thể cho kết quả xấu hơn.
 - Hai nhóm ảnh này cũng nằm trong tập val dùng để chọn epoch, nên điểm của các model YOLO có thể hơi đẹp. Tập test chưa đụng tới.
 - Thời gian đo trên máy chủ dùng chung, chỉ nên so giữa các dòng trong cùng bảng.
