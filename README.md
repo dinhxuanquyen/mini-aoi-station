@@ -23,7 +23,7 @@ flowchart LR
     E --> F[Thống kê, cảnh báo]
     E --> G[Ảnh máy làm sai]
     G --> H[Train lại, so model,<br>đổi hoặc quay về bản cũ]
-    H --> B2
+    H -.-> B
 ```
 
 | Trang | Dùng để |
