@@ -20,7 +20,8 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# tests/exercises là đề bài Quyền tự viết, chạy riêng cho đến khi làm xong.
+testpaths = ["tests/unit"]
 
 [tool.ruff]
 line-length = 120
