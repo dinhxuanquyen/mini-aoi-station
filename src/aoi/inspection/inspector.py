@@ -1,5 +1,6 @@
 """Một cửa chung để gọi B1 hoặc B2. Chọn cách nào là do phiên bản model đang dùng."""
 
+import re
 from pathlib import Path
 from typing import Protocol
 
@@ -7,6 +8,8 @@ import numpy as np
 
 from aoi.inspection.finding import Finding
 from aoi.inspection.template_compare import CompareConfig, find_defects
+
+TEMPLATE_DATASET = "yolo_template"
 
 
 class Inspector(Protocol):
@@ -30,17 +33,28 @@ class TemplateInspector:
 
 
 class YoloInspector:
-    """B2: YOLO. Trả về mọi khung trên 0.05 để sau này xem lại được với ngưỡng khác."""
+    """B2: YOLO. Trả về mọi khung trên 0.05 để sau này xem lại được với ngưỡng khác.
 
-    needs_template = False
+    Có model được train kèm ảnh mẫu. Gọi nó như YOLO thường thì vẫn ra khung nhưng sai mà không báo lỗi,
+    nên cách gọi được chọn theo bộ dữ liệu ghi trong file trọng số, không dựa vào tên file.
+    """
 
     def __init__(self, weights: Path, device: str = "cpu"):
-        from aoi.inspection.yolo_detector import YoloDetector
+        from aoi.inspection.yolo_detector import TemplateYoloDetector, YoloDetector
 
         self.detector = YoloDetector(weights, device=device)
+        self.needs_template = trained_with_template(self.detector.model.overrides.get("data"))
+        if self.needs_template:
+            self.detector = TemplateYoloDetector(weights, device=device)
 
     def find(self, test: np.ndarray, template: np.ndarray | None) -> list[Finding]:
-        return [Finding(d.box, d.confidence) for d in self.detector.detect(test)]
+        found = self.detector.detect(test, template) if self.needs_template else self.detector.detect(test)
+        return [Finding(d.box, d.confidence) for d in found]
+
+
+def trained_with_template(data_yaml: str | None) -> bool:
+    """Bộ dữ liệu kèm ảnh mẫu nằm trong thư mục riêng, do prepare_yolo.py --with-template tạo ra."""
+    return TEMPLATE_DATASET in re.split(r"[\\/]", str(data_yaml or ""))
 
 
 def build_inspector(method: str, weights: Path | None = None) -> Inspector:
