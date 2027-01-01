@@ -15,10 +15,10 @@ from app.main import create_app
 DEFECT = (88, 98, 112, 112)  # x1, y1, x2, y2 của lỗi có sẵn trong mọi ảnh kiểm tra của bộ tí hon
 
 
-def template_image(offset: int) -> np.ndarray:
+def template_image(offset: int, pad_width: int = 40) -> np.ndarray:
     image = np.full((200, 200), 255, np.uint8)
     image[:, 90:110] = 0
-    image[20 + offset : 40 + offset, 20:60] = 0
+    image[20 + offset : 40 + offset, 20 : 20 + pad_width] = 0
     return image
 
 
@@ -27,16 +27,17 @@ def tiny_deeppcb(tmp_path_factory):
     """3 nhóm: group20085 để train, group44000 để so model, group77000 là hàng sản xuất."""
     root = tmp_path_factory.mktemp("DeepPCB")
     lines = {"trainval": [], "test": []}
-    for split, group, count in [
-        ("trainval", "20085", 3),
-        ("trainval", "44000", 3),
-        ("trainval", "77000", 4),
-        ("test", "12000", 2),
+    # Mỗi nhóm một bề rộng chân hàn khác nhau, để không có hai ảnh giống hệt nhau như dữ liệu thật.
+    for split, group, count, pad_width in [
+        ("trainval", "20085", 3, 30),
+        ("trainval", "44000", 3, 35),
+        ("trainval", "77000", 4, 40),
+        ("test", "12000", 2, 45),
     ]:
         for i in range(count):
             name = f"{group}{i:03d}"
             folder = root / "PCBData" / f"group{group}"
-            template = template_image(i * 5)
+            template = template_image(i * 5, pad_width)
             test = template.copy()
             test[100:110, 90:110] = 255  # đứt mạch
             write_image(folder / group / f"{name}_temp.jpg", template)
