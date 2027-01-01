@@ -6,6 +6,7 @@ import pytest
 from aoi.data.dataset import read_gray
 from aoi.data.split import load_train_val
 from aoi.simulation.board_maker import BoardPlan, make_board
+from aoi.simulation.good_board import count_parts, make_good_board
 from aoi.simulation.incidents import Incident, apply_to_image, shift_of
 
 
@@ -62,3 +63,15 @@ def test_image_incidents_keep_size(samples, kind):
 def test_rejects_unknown_kind():
     with pytest.raises(ValueError):
         Incident("x", "fire")
+
+
+def test_good_board_never_breaks_or_joins_traces():
+    template = np.full((120, 120), 255, np.uint8)
+    template[20:22, 10:110] = 0  # đường mạch chỉ rộng 2 pixel
+    template[60:80, 10:110] = 0
+    template[82:100, 10:110] = 0  # cách đường trên một khe 2 pixel
+    template[110:113, 50:53] = 0  # chấm nhỏ
+    for seed in range(30):
+        good = make_good_board(template, np.random.default_rng(seed))
+        assert count_parts(good) == count_parts(template)
+        assert np.count_nonzero(good != template) > 0
