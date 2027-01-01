@@ -6,7 +6,7 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 4 (trạm kiểm tra và màn hình QC); việc train YOLO của Bước 2 vẫn đang chạy song song.
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Trạm, màn hình QC, thống kê và vòng cải tiến đã chạy được; việc train YOLO của Bước 2 vẫn đang chạy song song.
 
 | Phần | Trạng thái |
 |---|---|
@@ -18,11 +18,16 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | B2: train YOLO26 nano, chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chưa train, chưa đo |
 | Trạm kiểm tra: băng chuyền giả lập, số seri, khung lỗi, chỉnh ngưỡng, sự cố giả lập | Xong |
 | Màn hình QC: Đúng lỗi, Báo nhầm, Bỏ sót, ghi chú | Xong |
+| Thống kê theo giờ, cảnh báo khi tỷ lệ lỗi tăng khác thường, báo cáo tuần | Xong |
+| Vòng cải tiến: gom ảnh máy làm sai, so model, đổi model, quay về bản cũ | Xong phần mềm, chưa train lại model nào |
+| 5 phiếu việc tập tìm nguyên nhân sự cố | Có dữ liệu và đề bài, chưa làm |
 | Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA | Có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
 
 ![Màn hình trạm](docs/images/tram.png)
 
 ![Màn hình QC](docs/images/qc.png)
+
+![Màn hình thống kê](docs/images/thong-ke.png)
 
 ## Kết quả B1
 
@@ -85,7 +90,8 @@ reports/      kết quả đã xuất
 data/         dữ liệu tải về, không đưa lên GitHub
 ```
 
-Chạy trạm kiểm tra: [docs/station.md](docs/station.md). Train YOLO: [docs/training.md](docs/training.md).
+Chạy trạm kiểm tra: [docs/station.md](docs/station.md). Thống kê và vòng cải tiến: [docs/improvement.md](docs/improvement.md).
+Phiếu việc: [docs/tickets](docs/tickets/README.md). Train YOLO: [docs/training.md](docs/training.md).
 
 ## Dữ liệu
 
