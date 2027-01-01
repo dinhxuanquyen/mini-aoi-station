@@ -25,7 +25,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 # tests/exercises là đề bài Quyền tự viết, chạy riêng cho đến khi làm xong.
-testpaths = ["tests/unit", "tests/integration"]
+testpaths = ["tests/unit", "tests/integration", "tests/e2e"]
 pythonpath = ["backend"]
 
 [tool.ruff]
