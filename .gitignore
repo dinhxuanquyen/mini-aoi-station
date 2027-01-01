@@ -25,3 +25,8 @@ node_modules/
 
 # Bảng số từng ảnh, chạy lại script là có
 /reports/step6/*.csv
+# Kết quả của lô ảnh mới là đáp án phiếu 6, chỉ giữ trên máy
+/reports/step6/quality_*.txt
+!/reports/step6/quality_train.txt
+!/reports/step6/quality_val.txt
+!/reports/step6/quality_test.txt
