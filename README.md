@@ -76,10 +76,13 @@ reports/      kết quả đã xuất
 data/         dữ liệu tải về, không đưa lên GitHub
 ```
 
-Chi tiết: [docs/architecture.md](docs/architecture.md). Train YOLO: [docs/training.md](docs/training.md). Quy ước nhánh và commit: [CONTRIBUTING.md](CONTRIBUTING.md).
+Train YOLO: [docs/training.md](docs/training.md).
 
 ## Dữ liệu
 
 [DeepPCB](https://github.com/tangsanli5201/DeepPCB): 1.500 cặp ảnh 640x640, 10.013 khung lỗi, 6 loại.
 File LICENSE của bộ dữ liệu ghi MIT, nhưng README của họ ghi chỉ dùng cho mục đích nghiên cứu.
 Ảnh trong `reports/step1/` được vẽ từ bộ dữ liệu này.
+
+Chia dữ liệu: 800 ảnh train, 200 ảnh val, 500 ảnh test để chấm lần cuối. Train và val không chung nhóm bảng mạch,
+để điểm val không cao giả. Tập test theo cách chia gốc của DeepPCB.

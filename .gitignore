@@ -15,3 +15,6 @@ __pycache__/
 runs/
 # File nén để gửi, không đưa lên GitHub
 *.zip
+# Ghi chú nội bộ, chỉ giữ trên máy
+/CONTRIBUTING.md
+/docs/architecture.md
