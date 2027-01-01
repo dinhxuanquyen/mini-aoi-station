@@ -8,6 +8,7 @@ import { useRoute } from "./components/hooks.js";
 const PAGES = {
   station: lazy(() => import("./features/station/StationPage.jsx")),
   qc: lazy(() => import("./features/qc/QcPage.jsx")),
+  stats: lazy(() => import("./features/stats/StatsPage.jsx")),
   labeling: lazy(() => import("./features/labeling/LabelingPage.jsx")),
 };
 

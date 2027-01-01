@@ -3,6 +3,7 @@
 export const TEXT = {
   station: ["Trạm kiểm tra", "检测站"],
   qc: ["QC xác nhận", "质检复判"],
+  stats: ["Thống kê", "统计"],
   labeling: ["Gán nhãn", "标注"],
 
   PASS: ["ĐẠT", "合格"],
@@ -53,6 +54,13 @@ export const TEXT = {
   note: ["Ghi chú", "备注"],
   defectType: ["Loại lỗi", "缺陷类型"],
   imageDone: ["Xem xong ảnh này", "本图复判完成"],
+  allStations: ["Tất cả trạm", "全部工位"],
+  rateByHour: ["Tỷ lệ bảng có khung lỗi theo giờ", "每小时缺陷板比例"],
+  byType: ["Lỗi thật theo loại, QC xác nhận", "按类型统计（质检确认）"],
+  alerts: ["Cảnh báo", "报警"],
+  noAlerts: ["Không có giờ nào bất thường", "无异常"],
+  weekly: ["Báo cáo tuần", "周报"],
+  table: ["Xem dạng bảng", "表格"],
   isDone: ["Ảnh này đã xem xong", "本图已完成复判"],
 };
 

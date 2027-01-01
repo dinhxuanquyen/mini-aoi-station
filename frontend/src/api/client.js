@@ -11,6 +11,7 @@ export async function request(path, method = "GET", body) {
     throw new Error("Không nối được máy chủ. Kiểm tra backend đã chạy chưa");
   }
   if (response.status === 204) return null;
+  if (response.ok && response.headers.get("content-type")?.startsWith("text/")) return response.text();
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(explain(data?.detail) ?? `Máy chủ báo lỗi ${response.status}`);
   return data;
