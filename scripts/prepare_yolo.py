@@ -1,17 +1,21 @@
 """Đổi nhãn train và val sang YOLO, rồi đọc ngược lại để chắc là đổi đúng.
 
 Cần hàm label_line_to_yolo trong src/aoi/data/yolo_format.py (bài tự viết 1).
+
+--with-template xuất thêm bộ cho thử nghiệm ở Bước 3, trong đó mỗi ảnh chứa cả ảnh mẫu (data/yolo_template/).
 """
 
+import argparse
 import sys
 
 import cv2
 import numpy as np
 
-from _common import DATA_ROOT, STEP2_DIR, YOLO_ROOT
+from _common import DATA_ROOT, STEP2_DIR, YOLO_ROOT, YOLO_TEMPLATE_ROOT
 from aoi.data.dataset import CLASS_NAMES, load_labels, read_gray, write_image
 from aoi.data.split import load_train_val
 from aoi.data.yolo_format import label_line_to_yolo
+from aoi.inspection.fusion import fuse
 from aoi.training.yolo_export import export_split, read_yolo_labels, write_data_yaml, wrong_labels
 
 
@@ -28,7 +32,15 @@ def preview(sample, split):
     return image
 
 
+def fused_image(sample):
+    return fuse(read_gray(sample.test_path), read_gray(sample.template_path))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--with-template", action="store_true", help="ghép ảnh mẫu vào ảnh đầu vào")
+    args = parser.parse_args()
+    output, make_image = (YOLO_TEMPLATE_ROOT, fused_image) if args.with_template else (YOLO_ROOT, None)
     try:
         label_line_to_yolo("0 0 640 640 1", 640, 640)
     except NotImplementedError:
@@ -36,13 +48,15 @@ def main() -> None:
 
     train, val = load_train_val(DATA_ROOT)
     for split, samples in (("train", train), ("val", val)):
-        boxes = export_split(samples, YOLO_ROOT, split, label_line_to_yolo)
-        wrong = wrong_labels(samples, YOLO_ROOT, split)
+        boxes = export_split(samples, output, split, label_line_to_yolo, make_image)
+        wrong = wrong_labels(samples, output, split)
         print(f"{split}: {len(samples)} ảnh, {boxes} khung, {len(wrong)} ảnh có nhãn đổi sai")
         if wrong:
             sys.exit(f"Nhãn YOLO không khớp nhãn gốc, ví dụ: {', '.join(wrong[:5])}. Chưa train được.")
-    print(f"Cấu hình cho YOLO: {write_data_yaml(YOLO_ROOT)}")
+    print(f"Cấu hình cho YOLO: {write_data_yaml(output)}")
 
+    if args.with_template:
+        return
     target = STEP2_DIR / "nhan_yolo_ve_lai.png"
     write_image(target, np.hstack([preview(train[0], "train"), preview(val[0], "val")]))
     print(f"Mở ảnh này kiểm tra bằng mắt: {target}")

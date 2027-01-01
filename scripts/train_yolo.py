@@ -28,6 +28,7 @@ def parse_args():
     parser.add_argument(
         "--data", type=Path, default=YOLO_ROOT / "data.yaml", help="bộ dữ liệu khác, ví dụ khi train lại"
     )
+    parser.add_argument("--config", type=Path, default=CONFIG, help="file cấu hình khác, khi thử nghiệm")
     parser.add_argument("--epochs", type=int, help="thay số epoch trong file cấu hình, ví dụ khi chỉ có CPU")
     parser.add_argument("--resume", action="store_true", help="train tiếp lần --name đang dở (máy tắt giữa chừng)")
     parser.add_argument("--smoke", action="store_true", help="chạy thử nhanh, kết quả không dùng để đánh giá")
@@ -48,7 +49,7 @@ def main() -> None:
     if target.exists() and not args.smoke:
         sys.exit(f"Đã có {target}. Đặt tên khác bằng --name để không ghi đè model cũ.")
 
-    config = YAML.load(CONFIG)
+    config = YAML.load(args.config)
     if args.epochs:
         config["epochs"] = args.epochs
     if args.smoke:

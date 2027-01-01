@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from aoi.data.dataset import Box
+from aoi.inspection.fusion import fuse
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,17 @@ class YoloDetector:
         self.options = {"device": device, "conf": min_confidence, "imgsz": image_size, "verbose": False}
 
     def detect(self, gray: np.ndarray) -> list[Detection]:
-        image = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)  # YOLO nhận ảnh 3 kênh màu
+        return self.predict(cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR))  # YOLO nhận ảnh 3 kênh màu
+
+    def predict(self, image: np.ndarray) -> list[Detection]:
         return to_detections(self.model.predict(image, **self.options)[0].boxes)
+
+
+class TemplateYoloDetector(YoloDetector):
+    """Bản thử ở Bước 3: YOLO được xem cả ảnh mẫu. Chỉ dùng với model train bằng prepare_yolo.py --with-template."""
+
+    def detect(self, gray: np.ndarray, template: np.ndarray) -> list[Detection]:
+        return self.predict(fuse(gray, template))
 
 
 def to_detections(boxes) -> list[Detection]:

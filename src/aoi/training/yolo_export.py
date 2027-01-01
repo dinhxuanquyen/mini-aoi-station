@@ -12,13 +12,21 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from aoi.data.dataset import CLASS_NAMES, Box, Sample, load_labels, read_gray
+import numpy as np
+
+from aoi.data.dataset import CLASS_NAMES, Box, Sample, load_labels, read_gray, write_image
 
 LineConverter = Callable[[str, int, int], str]
+ImageMaker = Callable[[Sample], np.ndarray]
 
 
-def export_split(samples: list[Sample], output: Path, split: str, convert: LineConverter) -> int:
-    """Chép ảnh, ghi nhãn đã đổi, trả về số khung. Xóa bản xuất cũ của split này trước khi ghi."""
+def export_split(
+    samples: list[Sample], output: Path, split: str, convert: LineConverter, make_image: ImageMaker | None = None
+) -> int:
+    """Chép ảnh, ghi nhãn đã đổi, trả về số khung. Xóa bản xuất cũ của split này trước khi ghi.
+
+    make_image tạo ảnh đầu vào khác thay cho ảnh kiểm tra gốc, xem aoi.inspection.fusion.
+    """
     image_dir, label_dir = Path(output) / "images" / split, Path(output) / "labels" / split
     for folder in (image_dir, label_dir):
         shutil.rmtree(folder, ignore_errors=True)
@@ -29,7 +37,10 @@ def export_split(samples: list[Sample], output: Path, split: str, convert: LineC
         height, width = read_gray(sample.test_path).shape
         source = sample.label_path.read_text(encoding="utf-8").splitlines()
         lines = [convert(line, width, height) for line in source if line.strip()]
-        shutil.copyfile(sample.test_path, image_dir / f"{sample.name}.jpg")
+        if make_image:
+            write_image(image_dir / f"{sample.name}.png", make_image(sample))  # PNG để không làm mờ kênh sai khác
+        else:
+            shutil.copyfile(sample.test_path, image_dir / f"{sample.name}.jpg")
         (label_dir / f"{sample.name}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         total += len(lines)
     return total

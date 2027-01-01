@@ -56,3 +56,8 @@ def test_read_yolo_labels(tmp_path):
 def test_data_yaml_keeps_class_order(tmp_path):
     text = write_data_yaml(tmp_path).read_text(encoding="utf-8")
     assert "  0: open\n" in text and "  5: pin-hole\n" in text
+
+
+def test_export_can_replace_the_image(sample, tmp_path):
+    export_split([sample], tmp_path, "train", lambda *_: FULL_IMAGE, lambda _: np.full((480, 640, 3), 7, np.uint8))
+    assert [p.name for p in (tmp_path / "images/train").iterdir()] == ["a.png"]

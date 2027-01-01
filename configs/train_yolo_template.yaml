@@ -1,0 +1,12 @@
+# Thử nghiệm Bước 3: giống train_yolo.yaml, chỉ đổi đầu vào (thêm ảnh mẫu).
+model: yolo26n.pt
+imgsz: 640
+epochs: 100
+patience: 20
+batch: 16
+workers: 4
+seed: 2024
+# Ba kênh giờ là ảnh, mẫu, chỗ khác nhau chứ không còn là màu. Biến đổi màu sẽ trộn lẫn chúng, nên tắt.
+hsv_h: 0.0
+hsv_s: 0.0
+hsv_v: 0.0
