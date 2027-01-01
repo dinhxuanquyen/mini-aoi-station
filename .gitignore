@@ -22,3 +22,6 @@ runs/
 # Giao diện web
 node_modules/
 /frontend/dist/
+
+# Bảng số từng ảnh, chạy lại script là có
+/reports/step6/*.csv
