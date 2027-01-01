@@ -14,6 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Ultralytics dùng giấy phép AGPL-3.0. Cài PyTorch bản GPU trước, xem docs/training.md.
+train = ["ultralytics>=8.4.271"]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]

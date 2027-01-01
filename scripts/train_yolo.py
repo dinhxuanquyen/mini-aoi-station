@@ -1,0 +1,80 @@
+"""Train B2. Chạy thử trước, rồi mới train thật:
+
+python scripts/train_yolo.py --smoke      # 2 epoch trên 5% ảnh, chỉ để biết máy chạy được
+python scripts/train_yolo.py --name v1    # train thật, lưu vào models/v1.pt
+"""
+
+import argparse
+import json
+import platform
+import shutil
+import sys
+import time
+
+import torch
+import ultralytics
+from ultralytics.utils import YAML
+
+from _common import MODEL_DIR, ROOT, STEP2_DIR, YOLO_ROOT
+
+CONFIG = ROOT / "configs" / "train_yolo.yaml"
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--name", default="v1", help="tên lần train, ví dụ v1")
+    parser.add_argument("--smoke", action="store_true", help="chạy thử nhanh, kết quả không dùng để đánh giá")
+    parser.add_argument("--cpu", action="store_true", help="chấp nhận train bằng CPU, rất chậm")
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    data = YOLO_ROOT / "data.yaml"
+    if not data.exists():
+        sys.exit("Chưa có dữ liệu YOLO. Chạy python scripts/prepare_yolo.py trước.")
+    if not torch.cuda.is_available() and not (args.cpu or args.smoke):
+        sys.exit("PyTorch không thấy GPU nên tôi dừng lại. Xem docs/training.md, hoặc thêm --cpu nếu vẫn muốn chạy.")
+
+    name = "smoke" if args.smoke else args.name
+    target = MODEL_DIR / f"{name}.pt"
+    if target.exists() and not args.smoke:
+        sys.exit(f"Đã có {target}. Đặt tên khác bằng --name để không ghi đè model cũ.")
+
+    config = YAML.load(CONFIG)
+    if args.smoke:
+        config |= {"epochs": 2, "fraction": 0.05}
+    device = 0 if torch.cuda.is_available() else "cpu"
+
+    MODEL_DIR.mkdir(exist_ok=True)
+    options = {k: v for k, v in config.items() if k != "model"}
+    model = ultralytics.YOLO(str(MODEL_DIR / config["model"]))  # chưa có thì Ultralytics tự tải về đây
+    start = time.perf_counter()
+    model.train(data=str(data), device=device, project=str(ROOT / "runs"), name=name, exist_ok=args.smoke, **options)
+    minutes = (time.perf_counter() - start) / 60
+
+    run_dir = model.trainer.save_dir
+    shutil.copyfile(model.trainer.best, target)
+    if args.smoke:
+        print(f"Chạy thử xong sau {minutes:.1f} phút. Số đo lần này không có ý nghĩa.")
+        return
+
+    report = STEP2_DIR / name
+    report.mkdir(parents=True, exist_ok=True)
+    # Đường học: loss và mAP theo từng epoch. Ảnh là .svg hoặc .png tùy phiên bản Ultralytics.
+    for file in run_dir.glob("results.*"):
+        shutil.copyfile(file, report / file.name)
+    record = {
+        "config": config,
+        "minutes": round(minutes, 1),
+        "device": torch.cuda.get_device_name(0) if device == 0 else f"CPU {platform.machine()}",
+        "torch": torch.__version__,
+        "ultralytics": ultralytics.__version__,
+        "python": platform.python_version(),
+    }
+    (report / "train.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Xong sau {minutes:.1f} phút. Model: {target}. Mở ảnh results trong {report} để đọc đường học.")
+
+
+if __name__ == "__main__":
+    main()
