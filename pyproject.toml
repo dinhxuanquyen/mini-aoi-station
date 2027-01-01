@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mini-aoi-factory"
+name = "mini-aoi-station"
 version = "0.1.0"
 description = "Dự án học tập: mô phỏng trạm kiểm tra lỗi bảng mạch"
 readme = "README.md"

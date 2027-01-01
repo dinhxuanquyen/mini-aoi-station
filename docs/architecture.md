@@ -3,7 +3,7 @@
 Số trong ngoặc là bước sẽ tạo thư mục, "có" là đã nằm trong repo.
 
 ```
-mini-aoi-factory/
+mini-aoi-station/
 ├── .github/            (có)  kiểm tra tự động, mẫu pull request
 ├── configs/            (có)  cấu hình train; sau này thêm ngưỡng, kịch bản sự cố
 ├── data/               (có)  dữ liệu tải về, không commit
