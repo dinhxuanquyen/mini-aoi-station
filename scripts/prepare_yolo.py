@@ -1,0 +1,52 @@
+"""Đổi nhãn train và val sang YOLO, rồi đọc ngược lại để chắc là đổi đúng.
+
+Cần hàm label_line_to_yolo trong src/aoi/data/yolo_format.py (bài tự viết 1).
+"""
+
+import sys
+
+import cv2
+import numpy as np
+
+from _common import DATA_ROOT, STEP2_DIR, YOLO_ROOT
+from aoi.data.dataset import CLASS_NAMES, load_labels, read_gray, write_image
+from aoi.data.split import load_train_val
+from aoi.data.yolo_format import label_line_to_yolo
+from aoi.training.yolo_export import export_split, read_yolo_labels, write_data_yaml, wrong_labels
+
+
+def preview(sample, split):
+    """Xanh lá, nét dày: nhãn gốc. Đỏ, nét mảnh: nhãn YOLO đọc ngược. Đúng thì đỏ nằm giữa xanh."""
+    gray = read_gray(sample.test_path)
+    image = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    exported = read_yolo_labels(YOLO_ROOT / "labels" / split / f"{sample.name}.txt", gray.shape[1], gray.shape[0])
+    for boxes, color, thickness in ((load_labels(sample.label_path), (0, 190, 0), 5), (exported, (0, 0, 255), 1)):
+        for b in boxes:
+            cv2.rectangle(image, (b.x1, b.y1), (b.x2, b.y2), color, thickness)
+    for b in exported:
+        cv2.putText(image, CLASS_NAMES[b.class_id], (b.x1, b.y1 - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (200, 0, 0), 2)
+    return image
+
+
+def main() -> None:
+    try:
+        label_line_to_yolo("0 0 640 640 1", 640, 640)
+    except NotImplementedError:
+        sys.exit("Chưa đổi được: hãy viết src/aoi/data/yolo_format.py, rồi chạy pytest tests/exercises.")
+
+    train, val = load_train_val(DATA_ROOT)
+    for split, samples in (("train", train), ("val", val)):
+        boxes = export_split(samples, YOLO_ROOT, split, label_line_to_yolo)
+        wrong = wrong_labels(samples, YOLO_ROOT, split)
+        print(f"{split}: {len(samples)} ảnh, {boxes} khung, {len(wrong)} ảnh có nhãn đổi sai")
+        if wrong:
+            sys.exit(f"Nhãn YOLO không khớp nhãn gốc, ví dụ: {', '.join(wrong[:5])}. Chưa train được.")
+    print(f"Cấu hình cho YOLO: {write_data_yaml(YOLO_ROOT)}")
+
+    target = STEP2_DIR / "nhan_yolo_ve_lai.png"
+    write_image(target, np.hstack([preview(train[0], "train"), preview(val[0], "val")]))
+    print(f"Mở ảnh này kiểm tra bằng mắt: {target}")
+
+
+if __name__ == "__main__":
+    main()

@@ -5,3 +5,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = ROOT / "data" / "DeepPCB"
 REPORT_DIR = ROOT / "reports" / "step1"
+YOLO_ROOT = ROOT / "data" / "yolo"
+MODEL_DIR = ROOT / "models"
+STEP2_DIR = ROOT / "reports" / "step2"
