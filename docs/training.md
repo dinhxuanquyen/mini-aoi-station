@@ -49,6 +49,7 @@ Model lưu ở `models/v1.pt` (không commit). Đường học lưu ở `reports
 |---|---|
 | `CUDA out of memory` | giảm `batch` còn 8 |
 | Đứng im khi bắt đầu epoch | đặt `workers: 0` |
+| Máy tắt giữa chừng | chạy lại lệnh cũ, thêm `--resume` |
 
 ## 4. Đọc đường học
 

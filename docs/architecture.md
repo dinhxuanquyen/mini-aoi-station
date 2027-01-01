@@ -9,12 +9,13 @@ mini-aoi-factory/
 ├── data/               (có)  dữ liệu tải về, không commit
 ├── models/             (có)  trọng số model, không commit
 ├── docs/               (có)  kiến trúc, hướng dẫn
+│   ├── defects/        (có)  danh mục lỗi có ảnh ví dụ
 │   ├── tickets/        (4)   báo cáo từng phiếu việc
 │   └── knowledge/      (7)   tài liệu xử lý lỗi giả lập
 ├── reports/            (có)  số đo và hình, chia theo bước
 ├── scripts/            (có)  lệnh chạy từ terminal
 ├── src/aoi/            (có)  thư viện lõi, không biết gì về web
-│   ├── data/           (có)  đọc dữ liệu, chia tập, đổi nhãn
+│   ├── data/           (có)  đọc dữ liệu, chia tập, đổi nhãn, lưu nhãn vẽ tay
 │   ├── inspection/     (có)  B1 so mẫu, B2 YOLO; sau này thêm quy tắc quyết định
 │   ├── evaluation/     (có)  đếm thô; precision, recall (đề bài); chấm B1 và B2
 │   ├── simulation/     (có)  bảng ĐẠT giả lập; sau này thêm băng chuyền, sự cố
