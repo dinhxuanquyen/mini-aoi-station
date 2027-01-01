@@ -36,3 +36,27 @@ Trong Docker, model chỉ hiện sau khi file nằm trong thư mục `models/` t
 - Hai lần đo khác bộ ảnh hoặc khác ngưỡng thì màn hình từ chối so.
 - Bộ train lại chọn epoch tốt nhất trên đúng hai nhóm dùng để so, nên điểm có thể hơi đẹp. Điểm đáng tin nhất vẫn là tập test, chấm một lần cuối.
 - Model không được đưa vào dùng khi chưa đo. Bảng cũ luôn giữ tên model đã kiểm tra nó.
+
+## Lần đo đầu: model YOLO `v0-cpu` so với B1
+
+Đo ngày 01/01/2027 trên 100 ảnh của hai nhóm dùng để so (660 nhãn) và 100 ảnh tốt giả lập, chạy bằng CPU.
+
+| | Nhãn không khung nào chạm | Khung không chạm nhãn nào | Ảnh tốt bị báo | Thời gian mỗi ảnh |
+|---|---|---|---|---|
+| B1 | 40 / 660 | 125 / 837 | 0 / 100 | 5,1 ms |
+| `v0-cpu`, ngưỡng 0,25 | 27 / 660 | 96 / 788 | 45 / 100 | 26,3 ms |
+
+Model sót ít hơn B1 nhưng báo nhầm gần nửa số ảnh tốt. Mỗi bảng có 24 ảnh, nên gần như bảng nào cũng bị báo.
+Tăng ngưỡng không cứu được:
+
+| Ngưỡng | Ảnh tốt bị báo | Nhãn không khung nào chạm |
+|---|---|---|
+| 0,25 | 45 / 100 | 27 / 660 |
+| 0,40 | 30 / 100 | 62 / 660 |
+| 0,50 | 22 / 100 | 78 / 660 |
+| 0,60 | 12 / 100 | 121 / 660 |
+
+Ảnh mẫu gốc của DeepPCB, chưa qua giả lập, cũng bị báo 55 / 100 ở ngưỡng 0,25. Vậy lỗi không nằm ở cách giả lập ảnh tốt.
+Giả thuyết: mọi ảnh train của DeepPCB đều có lỗi, nên model chưa từng thấy ảnh sạch. **Chưa kiểm chứng.**
+Cách thử: thêm ảnh mẫu của các nhóm train với nhãn rỗng, train lại, rồi đo lại đúng bảng này.
+B1 so với chính ảnh mẫu nên có lợi thế ở cột "Ảnh tốt bị báo". Precision, recall: chưa đo.
