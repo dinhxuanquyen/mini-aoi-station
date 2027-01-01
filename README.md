@@ -6,7 +6,7 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 2 (train YOLO và so với cách so mẫu).
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 4 (trạm kiểm tra và màn hình QC); việc train YOLO của Bước 2 vẫn đang chạy song song.
 
 | Phần | Trạng thái |
 |---|---|
@@ -16,6 +16,13 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | Số đo thô của B1 trên 50 ảnh val | Xong, xem bên dưới |
 | Đổi nhãn sang YOLO, precision, recall | Có đề bài và test, chưa viết |
 | B2: train YOLO26 nano, chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chưa train, chưa đo |
+| Trạm kiểm tra: băng chuyền giả lập, số seri, khung lỗi, chỉnh ngưỡng, sự cố giả lập | Xong |
+| Màn hình QC: Đúng lỗi, Báo nhầm, Bỏ sót, ghi chú | Xong |
+| Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA | Có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
+
+![Màn hình trạm](docs/images/tram.png)
+
+![Màn hình QC](docs/images/qc.png)
 
 ## Kết quả B1
 
@@ -68,15 +75,17 @@ Phiên âm, mô tả và nguồn tra cứu: [docs/defect-glossary.md](docs/defec
 
 ```
 src/aoi/      thư viện chính: đọc dữ liệu, kiểm tra, đo, giả lập
+backend/      máy chủ FastAPI và SQLite
+frontend/     giao diện React, tiếng Việt kèm tiếng Trung
 scripts/      lệnh chạy từ terminal
 tests/        kiểm thử
 docs/         tài liệu
-configs/      cấu hình train
+configs/      cấu hình train và trạm kiểm tra
 reports/      kết quả đã xuất
 data/         dữ liệu tải về, không đưa lên GitHub
 ```
 
-Train YOLO: [docs/training.md](docs/training.md).
+Chạy trạm kiểm tra: [docs/station.md](docs/station.md). Train YOLO: [docs/training.md](docs/training.md).
 
 ## Dữ liệu
 
