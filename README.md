@@ -25,7 +25,8 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | Xuất COCO, đọc lại khớp cả 10.013 khung | Xong |
 | Xuất YOLO | Script đã sẵn, chờ hàm đổi nhãn |
 | Trợ lý hỏi đáp: tìm trong sổ tay giả lập, dẫn nguồn, nói không biết | Xong, có số đo bên dưới |
-| Câu trả lời do LLM viết | Code đã sẵn, chưa chạy với LLM thật vì chưa có khóa API |
+| Câu trả lời do LLM nội bộ viết (Qwen3.5 4B qua Ollama) | Xong, có số đo bên dưới, chưa chạy trên card đồ họa |
+| Câu trả lời do dịch vụ LLM bên ngoài viết | Code đã sẵn, chưa chạy thật vì chưa có khóa API |
 | Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA | Có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
 
 ![Màn hình trạm](docs/images/tram.png)
@@ -59,13 +60,14 @@ thì mép đường mạch bị báo nhầm. 45 trong 48 khung thừa nằm ở 
 
 ## Kết quả trợ lý hỏi đáp
 
-Chấm bằng 28 câu để riêng, không dùng khi chỉnh máy. Chưa có LLM, chỉ tìm trong sổ tay.
+Chấm bằng 28 câu để riêng, không dùng khi chỉnh máy.
 
-| Số đo | Kết quả |
-|---|---|
-| Câu có trong sổ tay: đưa đúng mục | 15 / 17 |
-| Câu bẫy không có trong sổ tay: nói không biết | 8 / 11 |
-| Khi có LLM | chưa đo |
+| Số đo | Chỉ tìm trong sổ tay | Có LLM nội bộ Qwen3.5 4B |
+|---|---|---|
+| Câu có trong sổ tay: dẫn đúng mục | 15 / 17 | 14 / 17 |
+| Câu bẫy không có trong sổ tay: nói không biết | 8 / 11 | 11 / 11 |
+
+Trong 28 câu LLM viết trên cả hai bộ câu hỏi, 2 câu sai nghĩa, một câu nói ngược sổ tay. Màn hình luôn hiện đoạn gốc để đối chiếu.
 
 Câu hỏi và sổ tay do cùng một người soạn, nên điểm thật có thể thấp hơn. Các câu sai: [docs/assistant.md](docs/assistant.md).
 
