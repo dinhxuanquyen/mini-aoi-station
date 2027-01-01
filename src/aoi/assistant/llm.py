@@ -1,7 +1,13 @@
-"""Nối với dịch vụ LLM. Muốn dùng dịch vụ khác thì viết thêm một lớp có hàm draft rồi thêm vào PROVIDERS."""
+"""Nối với LLM: dịch vụ bên ngoài (anthropic) hoặc model mở chạy trong mạng nội bộ (ollama).
+
+Muốn dùng dịch vụ khác thì viết thêm một lớp có hàm draft rồi thêm vào create_llm.
+"""
 
 import html
 import json
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
 
 from aoi.assistant.answer import Draft, LlmError, Statement
 from aoi.assistant.handbook import Passage
@@ -51,6 +57,7 @@ def parse_draft(data: object) -> Draft:
 
 class AnthropicLlm:
     default_model = "claude-opus-5-6"
+    server = None  # None là dịch vụ bên ngoài
 
     def __init__(self, api_key: str, model: str | None = None, client=None):
         if client is None:
@@ -94,10 +101,71 @@ class AnthropicLlm:
             raise LlmError("LLM trả về sai khuôn") from error
 
 
-PROVIDERS = {"anthropic": AnthropicLlm}
+class OllamaLlm:
+    """Model mở chạy bằng Ollama. Câu hỏi và sổ tay chỉ đi tới địa chỉ server."""
+
+    default_model = "qwen3.5:4b"
+    default_url = "http://localhost:11434"
+
+    def __init__(self, base_url: str | None = None, model: str | None = None, timeout: float = 240):
+        self.url, self.model, self.timeout = (
+            (base_url or self.default_url).rstrip("/"),
+            model or self.default_model,
+            timeout,
+        )
+        address = urlsplit(self.url)
+        if address.scheme not in ("http", "https") or not address.hostname:
+            raise LlmError(f"LLM_BASE_URL phải có dạng {self.default_url}")
+        if self.model.endswith("cloud"):
+            # Ollama chuyển các model này lên máy chủ của họ, tài liệu sẽ ra khỏi nhà máy.
+            raise LlmError(f"{self.model} chạy trên máy chủ của Ollama, không phải nội bộ")
+        self.server = address.hostname
+        # Bỏ qua proxy của công ty, vì địa chỉ nội bộ không đi qua đó.
+        self._open = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+    def draft(self, question: str, passages: list[Passage]) -> Draft:
+        body = {
+            "model": self.model,
+            "stream": False,
+            "think": False,  # nghĩ trước khi trả lời làm máy nhỏ chậm đi nhiều
+            "format": SCHEMA,
+            "keep_alive": "30m",
+            # Mặc định của Ollama là 4096 token, dài hơn thì phần đầu bị cắt mà không báo.
+            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1500},
+            "messages": [
+                {"role": "system", "content": f"{INSTRUCTIONS}\n- Chỉ trả về JSON theo khuôn: {json.dumps(SCHEMA)}"},
+                {"role": "user", "content": build_prompt(question, passages)},
+            ],
+        }
+        request = urllib.request.Request(
+            f"{self.url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"}
+        )
+        try:
+            with self._open(request, timeout=self.timeout) as response:
+                reply = json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise LlmError(f"máy chưa có model, chạy: ollama pull {self.model}") from error
+            raise LlmError(f"Ollama báo lỗi {error.code}") from error
+        except TimeoutError as error:
+            raise LlmError(f"model trả lời quá {self.timeout:.0f} giây") from error
+        except OSError as error:
+            raise LlmError(f"không nối được Ollama ở {self.url}, kiểm tra Ollama đã mở chưa") from error
+        except ValueError as error:
+            raise LlmError("LLM trả về sai khuôn") from error
+        try:
+            if reply["done_reason"] != "stop":
+                raise LlmError(f"dừng giữa chừng: {reply['done_reason']}")
+            return parse_draft(json.loads(reply["message"]["content"]))
+        except (KeyError, TypeError, ValueError) as error:
+            raise LlmError("LLM trả về sai khuôn") from error
 
 
-def create_llm(provider: str, api_key: str, model: str | None):
-    if provider not in PROVIDERS:
-        raise LlmError(f"chưa hỗ trợ dịch vụ {provider!r}, hiện có: {', '.join(PROVIDERS)}")
-    return PROVIDERS[provider](api_key, model)
+def create_llm(provider: str, api_key: str = "", model: str | None = None, base_url: str | None = None):
+    if provider == "ollama":
+        return OllamaLlm(base_url, model)
+    if provider != "anthropic":
+        raise LlmError(f"chưa hỗ trợ dịch vụ {provider!r}, hiện có: anthropic, ollama")
+    if not api_key:
+        raise LlmError("chưa có LLM_API_KEY trong .env")
+    return AnthropicLlm(api_key, model)

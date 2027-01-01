@@ -61,10 +61,12 @@ export default function AssistantPage() {
           </form>
           <p className="hint">
             {info.llm
-              ? "Có LLM viết câu trả lời. Câu hỏi được gửi tới dịch vụ bên ngoài, đừng ghi thông tin riêng."
+              ? info.llm_server
+                ? `LLM nội bộ ${info.llm_model} viết câu trả lời. Câu hỏi và sổ tay chỉ gửi tới máy ${info.llm_server}.`
+                : "Có LLM viết câu trả lời. Câu hỏi được gửi tới dịch vụ bên ngoài, đừng ghi thông tin riêng."
               : info.llm_problem
                 ? `LLM chưa bật được: ${info.llm_problem}. Trợ lý đưa nguyên văn sổ tay.`
-                : "Chưa có khóa API nên chưa có LLM. Trợ lý đưa nguyên văn mục sổ tay khớp nhất."}{" "}
+                : "Chưa chọn LLM trong file .env. Trợ lý đưa nguyên văn mục sổ tay khớp nhất."}{" "}
             Sổ tay là tài liệu giả lập, không phải quy trình thật.
           </p>
           {error && <p className="alarm" role="alert">{error}</p>}
@@ -95,9 +97,12 @@ function Turn({ turn }) {
         <p>Mục sổ tay gần câu hỏi nhất. Máy chỉ so từ, nên hãy đọc xem có đúng điều cần hỏi không.</p>
       )}
       {turn.status === "answered" && (
-        <ul className="answer">
-          {turn.statements.map((s, index) => <li key={index}>{s.text} <sup>[{number(s.source)}]</sup></li>)}
-        </ul>
+        <>
+          <ul className="answer">
+            {turn.statements.map((s, index) => <li key={index}>{s.text} <sup>[{number(s.source)}]</sup></li>)}
+          </ul>
+          <p className="hint">LLM có thể hiểu sai sổ tay. Đọc đoạn được tô bên dưới trước khi làm theo.</p>
+        </>
       )}
       {turn.note && <p className="caution">{turn.note}.</p>}
       {turn.sources.length > 0 && (

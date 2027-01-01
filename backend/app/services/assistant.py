@@ -1,4 +1,4 @@
-"""Giữ sổ tay đã đọc sẵn và kết nối LLM nếu có khóa."""
+"""Giữ sổ tay đã đọc sẵn và kết nối LLM nếu .env có chọn."""
 
 from aoi.assistant.answer import Answer, LlmError, answer
 from aoi.assistant.handbook import load_handbook
@@ -13,7 +13,7 @@ class Assistant:
         self.config = settings.assistant
         self.search: HandbookSearch | None = None
         self.llm = None
-        self.llm_problem: str | None = None  # có khóa nhưng vẫn không bật được
+        self.llm_problem: str | None = None  # có chọn LLM nhưng vẫn không bật được
         self.handbook_problem: str | None = None
         try:
             passages = load_handbook(settings.handbook_dir)
@@ -25,7 +25,7 @@ class Assistant:
             self.handbook_problem = str(error)
         if settings.llm:
             try:
-                self.llm = create_llm(settings.llm.provider, settings.llm.api_key, settings.llm.model)
+                self.llm = create_llm(**vars(settings.llm))
             except LlmError as error:
                 self.llm_problem = str(error)
 

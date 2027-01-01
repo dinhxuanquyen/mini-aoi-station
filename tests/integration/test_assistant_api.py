@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from aoi.assistant.answer import Draft, Statement
 from aoi.assistant.evaluation import read_questions
 from aoi.assistant.handbook import load_handbook
-from app.core.config import ROOT, LlmConfig
+from app.core.config import ROOT, LlmConfig, load_llm
 from app.main import create_app
 
 
@@ -70,3 +70,15 @@ def test_question_files_point_to_real_sections():
 def test_every_handbook_file_says_it_is_made_up():
     for path in (ROOT / "docs" / "handbook").glob("SOP-*.md"):
         assert "Tài liệu giả lập" in path.read_text(encoding="utf-8")
+
+
+def test_local_llm_needs_no_key_and_says_where_questions_go(station_settings, monkeypatch):
+    monkeypatch.setattr("app.core.config.load_dotenv", lambda path: None)
+    for name in ("LLM_API_KEY", "LLM_MODEL", "LLM_PROVIDER"):
+        monkeypatch.delenv(name, raising=False)
+    assert load_llm() is None
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("LLM_BASE_URL", "http://may-chu-ai:11434")
+    with TestClient(create_app(replace(station_settings, llm=load_llm()))) as client:
+        body = client.get("/api/assistant").json()
+        assert body["llm"] is True and body["llm_server"] == "may-chu-ai"

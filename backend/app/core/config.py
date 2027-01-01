@@ -36,11 +36,12 @@ class LineConfig:
 
 @dataclass(frozen=True)
 class LlmConfig:
-    """Lấy từ .env. Không có api_key thì trợ lý chỉ đưa nguyên văn sổ tay."""
+    """Lấy từ .env. Provider ollama chạy nội bộ nên không cần api_key."""
 
     provider: str
     api_key: str = field(repr=False)  # không để lộ khóa khi in cấu hình ra log
     model: str | None
+    base_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -83,11 +84,12 @@ def env_path(name: str, default: Path) -> Path:
 
 def load_llm() -> LlmConfig | None:
     load_dotenv(ROOT / ".env")  # biến môi trường đã đặt sẵn thì được ưu tiên hơn .env
-    key = os.environ.get("LLM_API_KEY", "").strip()
-    if not key:
+    provider, key, model, base_url = (
+        os.environ.get(name, "").strip() for name in ("LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL")
+    )
+    if not provider and not key:
         return None
-    provider = os.environ.get("LLM_PROVIDER", "").strip() or "anthropic"
-    return LlmConfig(provider, key, os.environ.get("LLM_MODEL", "").strip() or None)
+    return LlmConfig(provider or "anthropic", key, model or None, base_url or None)
 
 
 def load_settings() -> Settings:

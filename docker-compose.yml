@@ -11,6 +11,10 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      # Trong container, localhost là chính container đó, nên Ollama trên máy phải gọi bằng tên này.
+      LLM_BASE_URL: ${LLM_DOCKER_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
       - ./models:/app/models

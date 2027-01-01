@@ -1,4 +1,6 @@
 import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from types import SimpleNamespace
 
 import pytest
@@ -6,7 +8,7 @@ import pytest
 from aoi.assistant.answer import ANSWERED, EXTRACT, UNKNOWN, AssistantConfig, Draft, LlmError, Statement, answer
 from aoi.assistant.evaluation import read_questions, score, summary
 from aoi.assistant.handbook import load_handbook, parse_document
-from aoi.assistant.llm import AnthropicLlm, build_prompt, create_llm
+from aoi.assistant.llm import AnthropicLlm, OllamaLlm, build_prompt, create_llm
 from aoi.assistant.search import HandbookSearch
 
 LAMP = """# SOP-01: Đèn của trạm
@@ -151,6 +153,82 @@ def test_unusable_llm_reply_raises_one_kind_of_error(search, reply, stop_reason)
     client, _ = fake_client(reply, stop_reason)
     with pytest.raises(LlmError):
         AnthropicLlm("khoa", client=client).draft("hỏi", list(search.passages.values()))
+
+
+@pytest.fixture
+def ollama():
+    """Máy chủ giả trên localhost, trả lời giống Ollama."""
+    sent, reply = [], {"status": 200, "body": {}}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            sent.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(reply["status"])
+            self.end_headers()
+            self.wfile.write(json.dumps(reply["body"]).encode())
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        yield SimpleNamespace(url=f"http://127.0.0.1:{server.server_port}/", sent=sent, reply=reply)
+        server.shutdown()
+
+
+def chat_reply(content, done_reason="stop"):
+    return {"message": {"content": content}, "done_reason": done_reason}
+
+
+def test_local_llm_goes_through_the_same_checks(search, ollama, monkeypatch):
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")  # proxy hỏng, phải đi thẳng
+    llm = create_llm("ollama", base_url=ollama.url)
+    ollama.reply["body"] = chat_reply(json.dumps({"statements": [vars(GOOD)]}))
+    assert ask(search, llm).statements == (GOOD,)
+    path, body = ollama.sent[0]
+    assert path == "/api/chat" and body["model"] == OllamaLlm.default_model
+    assert 'id="SOP-01#1"' in body["messages"][1]["content"]
+
+    made_up = {**vars(GOOD), "quote": "câu này không có trong sổ tay"}
+    ollama.reply["body"] = chat_reply(json.dumps({"statements": [made_up]}))
+    assert ask(search, llm).status == EXTRACT
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "reason"),
+    [
+        (404, {}, "ollama pull"),
+        (500, {}, "500"),
+        (200, chat_reply('{"statements": [', "length"), "length"),
+        (200, chat_reply("không phải json"), "sai khuôn"),
+        (200, {"error": "hỏng"}, "sai khuôn"),
+        (200, [], "sai khuôn"),
+    ],
+)
+def test_local_llm_errors_are_explained(search, ollama, status, body, reason):
+    ollama.reply.update(status=status, body=body)
+    with pytest.raises(LlmError, match=reason):
+        OllamaLlm(ollama.url).draft("hỏi", list(search.passages.values()))
+
+
+def test_local_llm_not_running():
+    with pytest.raises(LlmError, match="không nối được Ollama"):
+        OllamaLlm("http://127.0.0.1:1").draft("hỏi", [])
+
+
+def test_model_that_leaves_the_factory_is_refused():
+    with pytest.raises(LlmError, match="không phải nội bộ"):
+        OllamaLlm(model="qwen3.5:397b-cloud")
+
+
+def test_base_url_without_scheme_is_refused():
+    with pytest.raises(LlmError, match="LLM_BASE_URL"):
+        OllamaLlm("localhost:11434")
+
+
+def test_external_service_needs_a_key():
+    with pytest.raises(LlmError, match="LLM_API_KEY"):
+        create_llm("anthropic")
 
 
 def test_question_cannot_close_its_own_tag():

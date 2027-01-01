@@ -15,6 +15,8 @@ def status(services: ServicesDep):
     assistant = services.assistant
     return {
         "llm": assistant.llm is not None,
+        "llm_model": getattr(assistant.llm, "model", None),
+        "llm_server": getattr(assistant.llm, "server", None),  # None là dịch vụ bên ngoài
         "llm_problem": assistant.llm_problem,
         "passages": [{"id": p.id, "title": p.title, "heading": p.heading} for p in assistant.passages()],
     }
