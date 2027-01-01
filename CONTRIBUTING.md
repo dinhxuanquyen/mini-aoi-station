@@ -2,8 +2,11 @@
 
 ## Nhánh
 
-- `main`: luôn chạy được.
-- Việc mới làm trên nhánh riêng: `feat/<tên-ngắn>`, `fix/<tên-ngắn>`, `docs/<tên-ngắn>`.
+Repo có một người phát triển nên commit được đẩy thẳng lên `main`, không cần pull request.
+
+- `main` luôn chạy được: chỉ đẩy khi kiểm tra ở cuối trang này đã qua.
+- Việc dài hoặc thử nghiệm có thể làm trên nhánh tạm, xong thì đưa về `main` bằng rebase để lịch sử thẳng hàng.
+- Không sửa lại lịch sử đã đẩy lên `main`.
 
 ## Commit
 

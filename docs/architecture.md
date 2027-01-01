@@ -4,7 +4,7 @@ Số trong ngoặc là bước sẽ tạo thư mục, "có" là đã nằm trong
 
 ```
 mini-aoi-station/
-├── .github/            (có)  kiểm tra tự động, mẫu pull request
+├── .github/            (có)  kiểm tra tự động
 ├── configs/            (có)  cấu hình train; sau này thêm ngưỡng, kịch bản sự cố
 ├── data/               (có)  dữ liệu tải về, không commit
 ├── models/             (có)  trọng số model, không commit
