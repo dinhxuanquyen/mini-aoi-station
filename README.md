@@ -6,7 +6,7 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Trạm, màn hình QC, thống kê, vòng cải tiến, công cụ dữ liệu và trợ lý đã chạy được; việc train YOLO của Bước 2 vẫn đang chạy song song.
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Trạm, màn hình QC, thống kê, vòng cải tiến, công cụ dữ liệu và trợ lý đã chạy được. Model YOLO đầu tiên đã train, còn chờ hai hàm tự viết để chấm theo cách của dự án.
 
 | Phần | Trạng thái |
 |---|---|
@@ -15,7 +15,10 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | B1: so ảnh với mẫu bằng OpenCV | Xong, cấu hình chọn trên ảnh train |
 | Số đo thô của B1 trên 50 ảnh val | Xong, xem bên dưới |
 | Đổi nhãn sang YOLO, precision, recall | Có đề bài và test, chưa viết |
-| B2: train YOLO26 nano, chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chưa train, chưa đo |
+| B2: train YOLO26 nano | Xong bản đầu `v0-cpu`, số đo tạm bên dưới |
+| Chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chờ `metrics.py` |
+| Gán nhãn 20 ảnh tập và danh mục lỗi | Trang đã sẵn, chưa gán, chưa viết mô tả |
+| Phiếu 20 ảnh YOLO làm sai | Đã lọc và vẽ, chưa xếp nguyên nhân |
 | Trạm kiểm tra: băng chuyền giả lập, số seri, khung lỗi, chỉnh ngưỡng, sự cố giả lập | Xong |
 | Màn hình QC: Đúng lỗi, Báo nhầm, Bỏ sót, ghi chú | Xong |
 | Thống kê theo giờ, cảnh báo khi tỷ lệ lỗi tăng khác thường, báo cáo tuần | Xong |
@@ -57,6 +60,21 @@ Bảng ĐẠT là ảnh mẫu được làm lệch và nhiễu nhẹ bằng máy
 
 Điểm yếu đã biết: B1 chỉ dịch cả ảnh mẫu theo một hướng. Khi ảnh méo nhẹ, nửa trái và nửa phải lệch khác nhau
 thì mép đường mạch bị báo nhầm. 45 trong 48 khung thừa nằm ở nhóm `group50600`. Xem `reports/step1/b1_4_anh_kho.png`.
+
+## Kết quả tạm của B2
+
+YOLO26 nano, train trên 800 ảnh bằng CPU, dừng sớm ở epoch 36, lấy bản epoch 16. Đo trên 200 ảnh val bằng bộ đo của
+Ultralytics (khớp khi IoU >= 0,5 và đúng loại). Bản này train với nhãn đổi bằng một hàm tạm nằm ngoài repo.
+
+| Số đo | Kết quả |
+|---|---|
+| mAP50, mAP50-95 | 0,907 và 0,622 |
+| Precision, recall ở ngưỡng F1 cao nhất | 0,899 và 0,859 |
+| Precision, recall theo cách chấm của dự án | chưa đo |
+| Tập test | chưa đụng tới |
+
+Ngưỡng và epoch đều chọn trên chính tập val này nên các số hơi lạc quan. Chi tiết từng loại lỗi:
+[reports/step2/v0-cpu/so_do_tam_val.md](reports/step2/v0-cpu/so_do_tam_val.md).
 
 ## Kết quả trợ lý hỏi đáp
 
