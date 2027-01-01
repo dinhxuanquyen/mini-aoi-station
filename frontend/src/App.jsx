@@ -9,6 +9,7 @@ const PAGES = {
   station: lazy(() => import("./features/station/StationPage.jsx")),
   qc: lazy(() => import("./features/qc/QcPage.jsx")),
   stats: lazy(() => import("./features/stats/StatsPage.jsx")),
+  models: lazy(() => import("./features/models/ModelsPage.jsx")),
   labeling: lazy(() => import("./features/labeling/LabelingPage.jsx")),
 };
 

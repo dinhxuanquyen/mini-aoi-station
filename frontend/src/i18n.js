@@ -4,6 +4,7 @@ export const TEXT = {
   station: ["Trạm kiểm tra", "检测站"],
   qc: ["QC xác nhận", "质检复判"],
   stats: ["Thống kê", "统计"],
+  models: ["Model", "模型"],
   labeling: ["Gán nhãn", "标注"],
 
   PASS: ["ĐẠT", "合格"],
@@ -61,6 +62,15 @@ export const TEXT = {
   noAlerts: ["Không có giờ nào bất thường", "无异常"],
   weekly: ["Báo cáo tuần", "周报"],
   table: ["Xem dạng bảng", "表格"],
+  compareModels: ["So các model trên cùng bộ ảnh", "同一图集上的模型对比"],
+  byClass: ["So theo từng loại lỗi", "按缺陷类型对比"],
+  inUse: ["Đang dùng", "使用中"],
+  measure: ["Đo", "评估"],
+  measureAgain: ["Đo lại", "重新评估"],
+  activate: ["Đưa vào dùng", "启用"],
+  rollback: ["Quay về bản trước", "回退到上一版本"],
+  modelHistory: ["Lịch sử đổi model", "模型切换记录"],
+  wrongImages: ["Ảnh máy làm sai, dùng để train lại", "误判图像（用于再训练）"],
   isDone: ["Ảnh này đã xem xong", "本图已完成复判"],
 };
 
