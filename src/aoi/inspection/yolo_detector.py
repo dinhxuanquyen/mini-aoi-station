@@ -3,6 +3,7 @@
 Khác B1: không cần ảnh mẫu, và trả thêm loại lỗi cùng độ tin cậy.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import numpy as np
 
 from aoi.data.dataset import Box
 from aoi.inspection.fusion import fuse
+from aoi.inspection.inspector import trained_with_template
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,14 @@ class TemplateYoloDetector(YoloDetector):
 
     def detect(self, gray: np.ndarray, template: np.ndarray) -> list[Detection]:
         return self.predict(fuse(gray, template))
+
+
+def open_detector(weights: Path, device: str, min_confidence: float) -> Callable[..., list[Detection]]:
+    """Trả về hàm soi(ảnh, mẫu). Model train thường thì bỏ qua mẫu, model train kèm ảnh mẫu thì dùng."""
+    detector = YoloDetector(weights, device, min_confidence)
+    if trained_with_template(detector.model.overrides.get("data")):
+        return TemplateYoloDetector(weights, device, min_confidence).detect
+    return lambda test, _template: detector.detect(test)
 
 
 def to_detections(boxes) -> list[Detection]:

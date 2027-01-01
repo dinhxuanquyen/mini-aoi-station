@@ -16,7 +16,7 @@ from _common import DATA_ROOT, MODEL_DIR, STEP3_DIR
 from aoi.data.dataset import CLASS_NAMES, load_labels, read_gray, write_image
 from aoi.data.split import board_group, load_train_val
 from aoi.evaluation.error_review import EXTRA, MISSED, find_mistakes, worst_images
-from aoi.inspection.yolo_detector import YoloDetector
+from aoi.inspection.yolo_detector import open_detector
 
 GREEN, RED, ORANGE = (0, 160, 0), (0, 0, 255), (0, 130, 255)
 HEADER = ["ảnh", "nhóm bảng", "số", "kiểu sai", "nhãn", "máy đoán", "độ tin cậy", "x1", "y1", "x2", "y2"]
@@ -49,10 +49,10 @@ def main() -> None:
     if sheet.exists():
         sys.exit(f"Đã có {sheet}. Xóa hoặc đổi tên file nếu thật sự muốn lập phiếu mới.")
 
-    detector = YoloDetector(MODEL_DIR / f"{args.name}.pt", "0" if torch.cuda.is_available() else "cpu", args.conf)
+    detect = open_detector(MODEL_DIR / f"{args.name}.pt", "0" if torch.cuda.is_available() else "cpu", args.conf)
     samples = {s.name: s for s in load_train_val(DATA_ROOT)[1]}
     mistakes = {
-        name: find_mistakes(load_labels(s.label_path), detector.detect(read_gray(s.test_path)))
+        name: find_mistakes(load_labels(s.label_path), detect(read_gray(s.test_path), read_gray(s.template_path)))
         for name, s in samples.items()
     }
     rows = []

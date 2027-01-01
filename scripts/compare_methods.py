@@ -20,7 +20,7 @@ from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray
 from aoi.data.split import load_train_val
 from aoi.evaluation.comparison import exercises_ready, score, score_by_class
 from aoi.inspection.template_compare import find_defects
-from aoi.inspection.yolo_detector import YoloDetector, keep_confident
+from aoi.inspection.yolo_detector import keep_confident, open_detector
 from aoi.simulation.good_board import make_good_board
 
 SEED = 2024
@@ -61,8 +61,8 @@ def main() -> None:
     methods = {"B1 so mẫu (CPU)": find_defects}
     devices = {"CPU": "cpu", "GPU": "0"} if torch.cuda.is_available() else {"CPU": "cpu"}
     for label, device in devices.items():
-        detector = YoloDetector(MODEL_DIR / f"{args.name}.pt", device, min_confidence=args.conf)
-        methods[f"B2 YOLO ({label})"] = lambda test, _, d=detector: keep_confident(d.detect(test), args.conf)
+        detect = open_detector(MODEL_DIR / f"{args.name}.pt", device, min_confidence=args.conf)
+        methods[f"B2 YOLO ({label})"] = lambda test, template, d=detect: keep_confident(d(test, template), args.conf)
 
     lines = [
         f"# So B1 với B2 trên tập {args.split}",

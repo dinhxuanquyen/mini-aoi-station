@@ -13,7 +13,7 @@ from _common import DATA_ROOT, MODEL_DIR, STEP2_DIR
 from aoi.data.dataset import load_labels, read_gray
 from aoi.data.split import load_train_val
 from aoi.evaluation.comparison import exercises_ready, score
-from aoi.inspection.yolo_detector import YoloDetector, keep_confident
+from aoi.inspection.yolo_detector import keep_confident, open_detector
 
 THRESHOLDS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
@@ -26,9 +26,9 @@ def main() -> None:
         sys.exit("Chưa đo được: hãy viết src/aoi/evaluation/metrics.py, rồi chạy pytest tests/exercises.")
 
     device = "0" if torch.cuda.is_available() else "cpu"
-    detector = YoloDetector(MODEL_DIR / f"{args.name}.pt", device, min_confidence=min(THRESHOLDS))
+    detect = open_detector(MODEL_DIR / f"{args.name}.pt", device, min_confidence=min(THRESHOLDS))
     _, val = load_train_val(DATA_ROOT)
-    images = [(load_labels(s.label_path), detector.detect(read_gray(s.test_path))) for s in val]
+    images = [(load_labels(s.label_path), detect(read_gray(s.test_path), read_gray(s.template_path))) for s in val]
 
     header = ["threshold", "tp", "fp", "fn", "precision", "recall"]
     rows = []
