@@ -87,7 +87,7 @@ def cached_check(images: tuple, held_out: tuple, _stamp: float) -> dict:
 
 @router.get("/{source}/quality")
 def quality(source: str, services: ServicesDep):
-    """Mất vài giây với 800 ảnh. Kết quả được nhớ đến khi danh sách ảnh hoặc giờ sửa file thay đổi."""
+    """Mất khoảng 10 giây với 800 ảnh. Kết quả được nhớ đến khi danh sách ảnh hoặc giờ sửa file thay đổi."""
     images = tuple(source_images(services.settings, source))
     held_out = tuple((p, tuple(source_images(services.settings, p))) for p in ("val", "test") if p != source)
     return cached_check(images, held_out, max((path.stat().st_mtime for _, path in images), default=0.0))

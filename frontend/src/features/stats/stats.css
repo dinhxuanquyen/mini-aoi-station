@@ -4,7 +4,7 @@
 .filters select, .filters input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
 .stats-body { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .stats-body.is-loading { opacity: 0.6; }
-.sheet { background: var(--panel); border-radius: 3px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.sheet { background: var(--panel); border-radius: 3px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .sheet.wide { grid-column: 1 / -1; }
 
 .hour-chart { position: relative; min-width: 0; }

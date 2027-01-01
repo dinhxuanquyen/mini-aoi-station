@@ -6,6 +6,7 @@ export const TEXT = {
   stats: ["Thống kê", "统计"],
   models: ["Model", "模型"],
   labeling: ["Gán nhãn", "标注"],
+  datasets: ["Dữ liệu", "数据"],
 
   PASS: ["ĐẠT", "合格"],
   FAIL: ["LỖI", "不合格"],
@@ -71,6 +72,18 @@ export const TEXT = {
   rollback: ["Quay về bản trước", "回退到上一版本"],
   modelHistory: ["Lịch sử đổi model", "模型切换记录"],
   wrongImages: ["Ảnh máy làm sai, dùng để train lại", "误判图像（用于再训练）"],
+  datasetParts: ["Các tập ảnh", "数据集划分"],
+  qualityCheck: ["Kiểm tra chất lượng ảnh", "图像质量检查"],
+  badImages: ["Ảnh có vấn đề", "问题图像"],
+  duplicates: ["Ảnh trùng hoặc gần giống trong tập này", "本数据集内的重复图像"],
+  leaks: ["Ảnh trùng với tập dùng để chấm điểm", "与评估集重复的图像"],
+  exportLabels: ["Xuất nhãn", "导出标注"],
+  broken: ["Hỏng", "损坏"],
+  blank: ["Trơn một màu", "空白"],
+  blurry: ["Mờ", "模糊"],
+  dark: ["Tối", "过暗"],
+  exactCopy: ["Giống hệt", "完全相同"],
+  nearCopy: ["Gần giống", "相似"],
   isDone: ["Ảnh này đã xem xong", "本图已完成复判"],
 };
 

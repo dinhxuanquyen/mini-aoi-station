@@ -20,7 +20,10 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | Màn hình QC: Đúng lỗi, Báo nhầm, Bỏ sót, ghi chú | Xong |
 | Thống kê theo giờ, cảnh báo khi tỷ lệ lỗi tăng khác thường, báo cáo tuần | Xong |
 | Vòng cải tiến: gom ảnh máy làm sai, so model, đổi model, quay về bản cũ | Xong phần mềm, chưa train lại model nào |
-| 5 phiếu việc tập tìm nguyên nhân sự cố | Có dữ liệu và đề bài, chưa làm |
+| 6 phiếu việc tập tìm nguyên nhân sự cố | Có dữ liệu và đề bài, chưa làm |
+| Tìm ảnh hỏng, mờ, tối, trùng; ảnh lọt từ tập chấm điểm vào train | Xong, đo trên ảnh hỏng giả lập |
+| Xuất COCO, đọc lại khớp cả 10.013 khung | Xong |
+| Xuất YOLO | Script đã sẵn, chờ hàm đổi nhãn |
 | Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA | Có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
 
 ![Màn hình trạm](docs/images/tram.png)
@@ -28,6 +31,8 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 ![Màn hình QC](docs/images/qc.png)
 
 ![Màn hình thống kê](docs/images/thong-ke.png)
+
+![Màn hình dữ liệu](docs/images/du-lieu.png)
 
 ## Kết quả B1
 
@@ -91,6 +96,7 @@ data/         dữ liệu tải về, không đưa lên GitHub
 ```
 
 Chạy trạm kiểm tra: [docs/station.md](docs/station.md). Thống kê và vòng cải tiến: [docs/improvement.md](docs/improvement.md).
+Kiểm tra chất lượng ảnh: [docs/data-quality.md](docs/data-quality.md). Gán nhãn và xuất COCO, YOLO: [docs/labeling.md](docs/labeling.md).
 Phiếu việc: [docs/tickets](docs/tickets/README.md). Train YOLO: [docs/training.md](docs/training.md).
 
 ## Dữ liệu

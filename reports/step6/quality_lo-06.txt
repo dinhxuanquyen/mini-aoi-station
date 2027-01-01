@@ -1,0 +1,20 @@
+lo-06: 90 ảnh
+Giới hạn: độ nét 0.45, độ sáng 205, độ giống 0.97
+Ảnh hỏng, không mở được: 1 (camB_0045.jpg)
+Ảnh trắng trơn hoặc đen kịt: 0
+Ảnh mờ: 11 (camB_0028.jpg, camB_0029.jpg, camB_0030.jpg, camB_0031.jpg, camB_0032.jpg, camB_0033.jpg, camB_0034.jpg, camB_0035.jpg, camB_0036.jpg, camB_0037.jpg, ...)
+Ảnh tối: 5 (camA_0037.jpg, camA_0038.jpg, camA_0039.jpg, camA_0040.jpg, camA_0041.jpg)
+Cặp trùng trong tập này: 3 cặp giống hệt, 0 cặp gần giống
+  camA_0009.jpg ~ camB_0003.jpg (giống hệt)
+  camA_0024.jpg ~ camA_0044.jpg (giống hệt)
+  camB_0012.jpg ~ camB_0022.jpg (giống hệt)
+Cặp trùng với val: 0 cặp giống hệt, 8 cặp gần giống
+  camA_0004.jpg ~ 77000009 (1.0)
+  camA_0011.jpg ~ 77000038 (1.0)
+  camA_0019.jpg ~ 77000096 (1.0)
+  camA_0020.jpg ~ 44000068 (1.0)
+  camA_0033.jpg ~ 44000099 (1.0)
+  camB_0007.jpg ~ 77000084 (1.0)
+  camB_0015.jpg ~ 50600041 (1.0)
+  camB_0041.jpg ~ 50600009 (1.0)
+Cặp trùng với test: 0 cặp giống hệt, 0 cặp gần giống

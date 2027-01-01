@@ -11,6 +11,7 @@ const PAGES = {
   stats: lazy(() => import("./features/stats/StatsPage.jsx")),
   models: lazy(() => import("./features/models/ModelsPage.jsx")),
   labeling: lazy(() => import("./features/labeling/LabelingPage.jsx")),
+  datasets: lazy(() => import("./features/datasets/DatasetsPage.jsx")),
 };
 
 export default function App() {

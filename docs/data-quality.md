@@ -7,6 +7,11 @@ python scripts/check_quality.py --split train                  # ảnh DeepPCB
 python scripts/check_quality.py --folder data/incoming/lo-06   # lô ảnh mới nhận
 ```
 
+Hoặc mở trang **Dữ liệu** trên web: chọn tập ảnh, bấm Kiểm tra, xem ảnh bị báo và từng cặp trùng đặt cạnh nhau.
+Lô ảnh mới thì chép vào `data/incoming/<tên lô>/` trước.
+
+Script luôn so lô ảnh với val và test. Ảnh trùng với hai tập này mà đem train thì điểm số cao giả.
+
 Kết quả in ra màn hình và lưu ở `reports/step6/`. Script chỉ báo, không xóa hay sửa ảnh nào.
 
 ## Đo cái gì

@@ -1,0 +1,13 @@
+.quality { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.quality h2 { margin: 6px 0 0; flex-wrap: wrap; }
+.quality .caution { margin: 0; }
+.quality img, .no-photo { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #59636d; border: 1px solid var(--line); }
+.no-photo { display: grid; place-items: center; color: #fff; font-size: 13px; text-align: center; }
+.photo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.photo-list li { display: grid; gap: 1px; align-content: start; font-size: 13px; min-width: 0; }
+.photo-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+.photo-pairs li { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; font-size: 13px; }
+.photo-list b, .photo-pairs b { overflow-wrap: anywhere; font-weight: 600; }
+.photo-pairs span { grid-column: 1 / -1; }
+.downloads { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.downloads a { color: var(--control); }
