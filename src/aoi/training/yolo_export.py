@@ -46,6 +46,14 @@ def export_split(
     return total
 
 
+def add_clean_images(samples: list[Sample], output: Path, split: str) -> int:
+    """Thêm ảnh mẫu làm ví dụ bảng không có lỗi, với file nhãn rỗng. Gọi sau export_split."""
+    for sample in samples:
+        shutil.copyfile(sample.template_path, Path(output) / "images" / split / f"{sample.name}_clean.jpg")
+        (Path(output) / "labels" / split / f"{sample.name}_clean.txt").write_text("", encoding="utf-8")
+    return len(samples)
+
+
 def write_data_yaml(output: Path) -> Path:
     """Ghi data.yaml. Lớp YOLO đánh số từ 0, mã DeepPCB đánh số từ 1."""
     output = Path(output).resolve()

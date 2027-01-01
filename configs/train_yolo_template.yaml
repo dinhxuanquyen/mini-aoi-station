@@ -1,8 +1,9 @@
 # Thử nghiệm Bước 3: giống train_yolo.yaml, chỉ đổi đầu vào (thêm ảnh mẫu).
 model: yolo26n.pt
 imgsz: 640
-epochs: 100
-patience: 20
+epochs: 60
+close_mosaic: 10
+patience: 0
 batch: 16
 workers: 4
 seed: 2024

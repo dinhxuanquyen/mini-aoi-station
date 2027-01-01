@@ -9,15 +9,19 @@ import argparse
 import statistics
 import time
 
+import numpy as np
 import torch
 import ultralytics
 
-from _common import DATA_ROOT, MODEL_DIR, ROOT, STEP2_DIR, YOLO_ROOT
+from _common import DATA_ROOT, MODEL_DIR, ROOT, STEP2_DIR, YOLO_ROOT, YOLO_TEMPLATE_ROOT
 from aoi.data.dataset import CLASS_NAMES, load_labels, read_gray
 from aoi.data.split import load_train_val
 from aoi.evaluation.coverage import untouched
 from aoi.inspection.template_compare import find_defects
-from aoi.inspection.yolo_detector import YoloDetector, keep_confident
+from aoi.inspection.yolo_detector import TemplateYoloDetector, YoloDetector, keep_confident
+from aoi.simulation.good_board import make_good_board
+
+SEED = 2024
 
 
 def count_touch(samples, inspect):
@@ -32,24 +36,36 @@ def count_touch(samples, inspect):
         extra += len(untouched(found, labels))
         total += len(labels)
         found_total += len(found)
-    return f"{missed} / {total} | {extra} / {found_total} | {statistics.median(times[3:]):.1f} ms"
+    rng = np.random.default_rng(SEED)
+    false_boards = 0
+    for s in samples:
+        template = read_gray(s.template_path)
+        false_boards += bool(inspect(make_good_board(template, rng), template))
+    return f"{missed} / {total} | {extra} / {found_total} | {false_boards} / {len(samples)} | {statistics.median(times[3:]):.1f} ms"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", default="v1", help="tên model trong models/")
     parser.add_argument("--conf", type=float, default=0.25, help="ngưỡng cho phần đếm chạm, mặc định của Ultralytics")
+    parser.add_argument("--with-template", action="store_true", help="model được train kèm ảnh mẫu")
     args = parser.parse_args()
     weights = MODEL_DIR / f"{args.name}.pt"
     device = "0" if torch.cuda.is_available() else "cpu"
 
+    data_root = YOLO_TEMPLATE_ROOT if args.with_template else YOLO_ROOT
+
     result = ultralytics.YOLO(str(weights)).val(
-        data=str(YOLO_ROOT / "data.yaml"), device=device, plots=False, verbose=False,
+        data=str(data_root / "data.yaml"), device=device, plots=False, verbose=False,
         project=str(ROOT / "runs"), name=f"val_{args.name}", exist_ok=True,
     )  # fmt: skip
     _, val = load_train_val(DATA_ROOT)
-    detector = YoloDetector(weights, device, min_confidence=args.conf)
-    b2 = count_touch(val, lambda test, _: keep_confident(detector.detect(test), args.conf))
+    if args.with_template:
+        detector = TemplateYoloDetector(weights, device, min_confidence=args.conf)
+        b2 = count_touch(val, lambda test, template: keep_confident(detector.detect(test, template), args.conf))
+    else:
+        detector = YoloDetector(weights, device, min_confidence=args.conf)
+        b2 = count_touch(val, lambda test, _: keep_confident(detector.detect(test), args.conf))
     b1 = count_touch(val, find_defects)
 
     box = result.box
@@ -77,8 +93,10 @@ def main() -> None:
         "Chạm là giao nhau ít nhất 1 pixel, không xét loại. Dễ hơn IoU nên không phải precision, recall.",
         f"Ngưỡng tin cậy của B2 là {args.conf}, chưa phải ngưỡng Quyền chọn.",
         "",
-        "| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Thời gian trung vị |",
-        "|---|---|---|---|",
+        "Bảng ĐẠT giả lập là ảnh mẫu val được làm lệch và nhiễu nhẹ. Báo một khung trở lên là báo nhầm cả bảng.",
+        "",
+        "| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Bảng ĐẠT giả lập bị báo lỗi | Thời gian trung vị |",
+        "|---|---|---|---|---|",
         f"| B1 so mẫu (CPU) | {b1} |",
         f"| B2 YOLO ({'GPU' if device == '0' else 'CPU'}) | {b2} |",
     ]

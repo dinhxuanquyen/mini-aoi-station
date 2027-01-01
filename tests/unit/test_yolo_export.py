@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from aoi.data.dataset import Box, Sample, write_image
-from aoi.training.yolo_export import export_split, read_yolo_labels, write_data_yaml, wrong_labels
+from aoi.training.yolo_export import add_clean_images, export_split, read_yolo_labels, write_data_yaml, wrong_labels
 
 FULL_IMAGE = "2 0.500000 0.500000 1.000000 1.000000"
 
@@ -61,3 +61,11 @@ def test_data_yaml_keeps_class_order(tmp_path):
 def test_export_can_replace_the_image(sample, tmp_path):
     export_split([sample], tmp_path, "train", lambda *_: FULL_IMAGE, lambda _: np.full((480, 640, 3), 7, np.uint8))
     assert [p.name for p in (tmp_path / "images/train").iterdir()] == ["a.png"]
+
+
+def test_clean_images_have_empty_labels(sample, tmp_path):
+    export_split([sample], tmp_path, "train", lambda *_: FULL_IMAGE)
+    assert add_clean_images([sample], tmp_path, "train") == 1
+    assert (tmp_path / "images/train/a_clean.jpg").exists()
+    assert (tmp_path / "labels/train/a_clean.txt").read_text(encoding="utf-8") == ""
+    assert (tmp_path / "labels/train/a.txt").read_text(encoding="utf-8") == FULL_IMAGE + "\n"

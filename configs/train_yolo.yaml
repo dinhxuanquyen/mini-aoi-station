@@ -1,10 +1,10 @@
 # Cấu hình train B2. Mỗi lần đổi thì đặt tên mới cho --name để không lẫn kết quả.
 model: yolo26n.pt  # bản nano, đã học sẵn trên ảnh đời thường
 imgsz: 640         # đúng kích thước ảnh DeepPCB, không phải co giãn
-epochs: 100        # một epoch là một lượt học hết 800 ảnh train
-patience: 20       # dừng sớm nếu 20 epoch liền không khá hơn trên tập val
+epochs: 60         # một epoch là một lượt học hết ảnh train
+close_mosaic: 10   # 10 epoch cuối tắt ghép ảnh, để model học đúng kiểu ảnh sẽ gặp khi chạy thật
+patience: 0        # không dừng sớm: dừng sớm thì model không bao giờ tới được 10 epoch cuối đó
 batch: 16          # số ảnh học cùng lúc; báo thiếu bộ nhớ GPU thì giảm còn 8
 workers: 4         # số luồng đọc ảnh; máy Windows bị treo thì đặt 0
 seed: 2024
 # Cách biến đổi ảnh khi train (lật, ghép, phóng to) để mặc định của Ultralytics.
-# Đây là bản gốc để Bước 3 có cái mà so.
