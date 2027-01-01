@@ -1,0 +1,6 @@
+# Lô ảnh của phiếu việc số 6. Tạo bằng: python scripts/make_incoming_lot.py
+# "scenario" là những gì đã bị làm hỏng, mã hóa base64 để không đọc nhầm đáp án.
+name: lo-06
+seed: 606
+cameras: {camA: 45, camB: 45}
+scenario: eyJsZWFrIjogW1siY2FtQSIsIDRdLCBbImNhbUEiLCAxMV0sIFsiY2FtQSIsIDE5XSwgWyJjYW1BIiwgMjBdLCBbImNhbUEiLCAzM10sIFsiY2FtQiIsIDddLCBbImNhbUIiLCAxNV0sIFsiY2FtQiIsIDQxXV0sICJibHVyIjogeyJjYW1lcmEiOiAiY2FtQiIsICJmcm9tIjogMjcsICJ0byI6IDM4LCAic3RhcnQiOiAwLjksICJlbmQiOiAyLjR9LCAiZGFyayI6IHsiY2FtZXJhIjogImNhbUEiLCAiZnJvbSI6IDM3LCAidG8iOiA0MSwgImxldmVsIjogMC41fSwgImNvcHkiOiBbWyJjYW1BIiwgOSwgImNhbUIiLCAzXSwgWyJjYW1BIiwgMjQsICJjYW1BIiwgNDRdLCBbImNhbUIiLCAxMiwgImNhbUIiLCAyMl1dLCAiYnJva2VuIjogW1siY2FtQiIsIDQ1XV19

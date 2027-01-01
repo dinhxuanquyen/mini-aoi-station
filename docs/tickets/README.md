@@ -10,8 +10,11 @@ Người nhận phiếu tự tìm nguyên nhân trước, viết báo cáo, rồ
 | [3](03-xem-tay.md) | QC phải xem tay nhiều bảng hơn hẳn | dữ liệu DeepPCB |
 | [4](04-hai-canh-bao.md) | Hai cảnh báo trong một ngày | dữ liệu DeepPCB |
 | [5](05-loi-moi.md) | Có loại lỗi mới | `yolo_format.py`, `metrics.py`, train được YOLO |
+| [6](06-lo-anh-moi.md) | Lô ảnh mới để train thêm | dữ liệu DeepPCB |
 
 ## Mở một phiếu
+
+Phiếu 6 không dùng dữ liệu trạm mà tạo riêng một lô ảnh, lệnh nằm trong phiếu. Các phiếu 1 đến 4:
 
 ```powershell
 python scripts/load_ticket.py 1
@@ -25,7 +28,7 @@ Cửa sổ thứ hai chạy `npm run dev` trong `frontend/`, rồi mở http://l
 Thích dùng SQL thì mở thẳng `data/tickets/01/station.db`. Cột `sim_has_defect` là đáp án của máy giả lập,
 nhà máy thật không có cột này, nên đừng dùng nó.
 
-Nguyên nhân nằm trong `configs/tickets.yaml` ở dạng mã hóa. Giải mã ra thì mất bài tập.
+Nguyên nhân nằm trong `configs/tickets.yaml` và `configs/incoming_lot.yaml` ở dạng mã hóa. Giải mã ra thì mất bài tập.
 
 ## Mẫu báo cáo
 
