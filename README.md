@@ -28,6 +28,19 @@ python scripts/show_samples.py    # vẽ ảnh mẫu vào reports/step1/
 pytest                            # chạy kiểm thử
 ```
 
+## 6 loại lỗi (缺陷类型)
+
+| DeepPCB | Tiếng Việt | 中文 |
+|---|---|---|
+| open | đứt mạch | 开路 |
+| short | chập mạch | 短路 |
+| mousebite | chuột cắn | 鼠咬 |
+| spur | gai đồng | 毛刺 |
+| copper | đồng thừa | 残铜 |
+| pin-hole | lỗ kim | 针孔 |
+
+Phiên âm, mô tả và nguồn tra cứu: [docs/defect-glossary.md](docs/defect-glossary.md).
+
 ## Cấu trúc
 
 ```
