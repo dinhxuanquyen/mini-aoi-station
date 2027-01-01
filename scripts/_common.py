@@ -1,6 +1,12 @@
-"""Đường dẫn dùng chung cho các script."""
+"""Đường dẫn và cách in chữ dùng chung cho các script."""
 
+import sys
 from pathlib import Path
+
+# Windows dùng bảng mã cũ, không có chữ Việt, khi kết quả in ra bị chuyển vào file hoặc chương trình khác.
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = ROOT / "data" / "DeepPCB"
