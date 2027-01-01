@@ -1,12 +1,14 @@
 """Đọc cấu hình từ biến môi trường và configs/station.yaml."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
 
+from aoi.assistant.answer import AssistantConfig
 from aoi.inspection.decision import Thresholds
 from aoi.monitoring.alerts import AlertConfig
 from aoi.simulation.board_maker import BoardPlan
@@ -33,6 +35,15 @@ class LineConfig:
 
 
 @dataclass(frozen=True)
+class LlmConfig:
+    """Lấy từ .env. Không có api_key thì trợ lý chỉ đưa nguyên văn sổ tay."""
+
+    provider: str
+    api_key: str = field(repr=False)  # không để lộ khóa khi in cấu hình ra log
+    model: str | None
+
+
+@dataclass(frozen=True)
 class Settings:
     data_root: Path  # thư mục DeepPCB
     station_dir: Path  # cơ sở dữ liệu và ảnh của trạm
@@ -44,6 +55,9 @@ class Settings:
     thresholds: Thresholds
     alert: AlertConfig
     incidents: tuple[NamedIncident, ...]
+    handbook_dir: Path = ROOT / "docs" / "handbook"
+    assistant: AssistantConfig = AssistantConfig()
+    llm: LlmConfig | None = None
     ticket: str | None = None  # tên phiếu việc nếu đang mở dữ liệu của một phiếu
 
     @property
@@ -65,6 +79,15 @@ def parse_incident(raw: dict) -> NamedIncident:
 
 def env_path(name: str, default: Path) -> Path:
     return Path(os.environ.get(name) or default)
+
+
+def load_llm() -> LlmConfig | None:
+    load_dotenv(ROOT / ".env")  # biến môi trường đã đặt sẵn thì được ưu tiên hơn .env
+    key = os.environ.get("LLM_API_KEY", "").strip()
+    if not key:
+        return None
+    provider = os.environ.get("LLM_PROVIDER", "").strip() or "anthropic"
+    return LlmConfig(provider, key, os.environ.get("LLM_MODEL", "").strip() or None)
 
 
 def load_settings() -> Settings:
@@ -91,5 +114,6 @@ def load_settings() -> Settings:
         thresholds=Thresholds(**raw["thresholds"]),
         alert=AlertConfig(**raw["alert"]),
         incidents=tuple(parse_incident(i) for i in raw.get("incidents", [])),
+        llm=load_llm(),
         ticket=ticket_file.read_text(encoding="utf-8").strip() if ticket_file.exists() else None,
     )

@@ -62,6 +62,7 @@ def station_settings(tiny_deeppcb, tmp_path):
         model_dir=tmp_path / "models",
         train_report_dir=tmp_path / "train-reports",
         ticket=None,
+        llm=None,  # test không bao giờ gọi dịch vụ thật, kể cả khi máy có .env
         board=replace(base.board, rows=2, cols=3, defect_board_rate=1.0, max_defect_tiles=1),
         line=LineConfig(
             stations=("ST-01", "ST-02"),

@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 
 from app.core.config import Settings
 from app.db.connection import Database
+from app.services.assistant import Assistant
 from app.services.conveyor import Conveyor
 from app.services.model_registry import ModelRegistry
 
@@ -17,6 +18,7 @@ class Services:
     database: Database
     registry: ModelRegistry
     conveyor: Conveyor
+    assistant: Assistant
 
 
 def get_services(request: Request) -> Services:

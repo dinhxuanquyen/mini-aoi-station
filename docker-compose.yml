@@ -7,11 +7,16 @@ services:
       dockerfile: backend/Dockerfile
       args:
         INSTALL_TRAIN: ${INSTALL_TRAIN:-0}
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
     volumes:
       - ./data:/app/data
       - ./models:/app/models
       - ./configs:/app/configs:ro
       - ./reports:/app/reports:ro
+      - ./docs/handbook:/app/docs/handbook:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
       interval: 5s
