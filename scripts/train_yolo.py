@@ -2,6 +2,7 @@
 
 python scripts/train_yolo.py --smoke      # 2 epoch trên 5% ảnh, chỉ để biết máy chạy được
 python scripts/train_yolo.py --name v1    # train thật, lưu vào models/v1.pt
+python scripts/train_yolo.py --name v1 --resume   # train tiếp nếu máy tắt giữa chừng
 """
 
 import argparse
@@ -23,6 +24,8 @@ CONFIG = ROOT / "configs" / "train_yolo.yaml"
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", default="v1", help="tên lần train, ví dụ v1")
+    parser.add_argument("--epochs", type=int, help="thay số epoch trong file cấu hình, ví dụ khi chỉ có CPU")
+    parser.add_argument("--resume", action="store_true", help="train tiếp lần --name đang dở (máy tắt giữa chừng)")
     parser.add_argument("--smoke", action="store_true", help="chạy thử nhanh, kết quả không dùng để đánh giá")
     parser.add_argument("--cpu", action="store_true", help="chấp nhận train bằng CPU, rất chậm")
     return parser.parse_args()
@@ -42,13 +45,21 @@ def main() -> None:
         sys.exit(f"Đã có {target}. Đặt tên khác bằng --name để không ghi đè model cũ.")
 
     config = YAML.load(CONFIG)
+    if args.epochs:
+        config["epochs"] = args.epochs
     if args.smoke:
         config |= {"epochs": 2, "fraction": 0.05}
     device = 0 if torch.cuda.is_available() else "cpu"
 
     MODEL_DIR.mkdir(exist_ok=True)
     options = {k: v for k, v in config.items() if k != "model"}
-    model = ultralytics.YOLO(str(MODEL_DIR / config["model"]))  # chưa có thì Ultralytics tự tải về đây
+    weights = MODEL_DIR / config["model"]  # chưa có thì Ultralytics tự tải về đây
+    if args.resume:
+        weights = ROOT / "runs" / name / "weights" / "last.pt"
+        if not weights.exists():
+            sys.exit(f"Không có gì để train tiếp: thiếu {weights}")
+        options = {"resume": True}  # Ultralytics tự đọc lại cấu hình cũ từ last.pt
+    model = ultralytics.YOLO(str(weights))
     start = time.perf_counter()
     model.train(data=str(data), device=device, project=str(ROOT / "runs"), name=name, exist_ok=args.smoke, **options)
     minutes = (time.perf_counter() - start) / 60
@@ -66,7 +77,8 @@ def main() -> None:
         shutil.copyfile(file, report / file.name)
     record = {
         "config": config,
-        "minutes": round(minutes, 1),
+        "minutes": round(minutes, 1),  # nếu resumed là true thì chỉ tính phần chạy tiếp
+        "resumed": args.resume,
         "device": torch.cuda.get_device_name(0) if device == 0 else f"CPU {platform.machine()}",
         "torch": torch.__version__,
         "ultralytics": ultralytics.__version__,
