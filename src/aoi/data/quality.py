@@ -5,7 +5,7 @@ Cách chọn giới hạn: docs/data-quality.md.
 """
 
 import hashlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -128,19 +128,20 @@ def read_whole(path: Path) -> np.ndarray:
     return gray
 
 
-def _collect(images: Iterable[tuple[str, Path]], limits: QualityLimits) -> tuple[list[ImageQuality], _Prints]:
-    rows, names, hashes, thumbs = [], [], [], []
+def _read_all(images: Iterable[tuple[str, Path]], visit: Callable[[str, np.ndarray | None], None]) -> _Prints:
+    """Đọc từng ảnh, đưa cho visit (None nếu hỏng) và giữ lại dấu vết để so trùng."""
+    names, hashes, thumbs = [], [], []
     for name, path in images:
         try:
             gray = read_whole(path)
         except (ValueError, OSError, cv2.error):  # file rỗng, cụt hoặc không phải ảnh
-            rows.append(ImageQuality(name, problems=("broken",)))
+            visit(name, None)
             continue
-        rows.append(check_image(name, gray, limits))
+        visit(name, gray)
         names.append(name)
         hashes.append(hashlib.sha256(Path(path).read_bytes()).hexdigest())
         thumbs.append(thumbprint(gray))
-    return rows, _Prints(names, hashes, np.array(thumbs).reshape(len(thumbs), THUMB * THUMB))
+    return _Prints(names, hashes, np.array(thumbs).reshape(len(thumbs), THUMB * THUMB))
 
 
 def _pairs(a: _Prints, b: _Prints, limits: QualityLimits, same_set: bool) -> list[SimilarPair]:
@@ -161,7 +162,12 @@ def _pairs(a: _Prints, b: _Prints, limits: QualityLimits, same_set: bool) -> lis
 def check_images(images: Iterable[tuple[str, Path]], limits: QualityLimits | None = None) -> QualityReport:
     """images là các cặp (tên, đường dẫn)."""
     limits = limits or QualityLimits()
-    rows, prints = _collect(images, limits)
+    rows = []
+
+    def measure(name: str, gray: np.ndarray | None) -> None:
+        rows.append(ImageQuality(name, problems=("broken",)) if gray is None else check_image(name, gray, limits))
+
+    prints = _read_all(images, measure)
     return QualityReport(rows, _pairs(prints, prints, limits, same_set=True))
 
 
@@ -170,4 +176,8 @@ def find_overlap(
 ) -> list[SimilarPair]:
     """Ảnh của images trùng hoặc gần giống ảnh dùng để chấm điểm. Có ảnh như vậy trong train thì điểm cao giả."""
     limits = limits or QualityLimits()
-    return _pairs(_collect(images, limits)[1], _collect(held_out, limits)[1], limits, same_set=False)
+
+    def skip(*_) -> None:  # chỉ so trùng, không đo nét và sáng lại lần nữa
+        pass
+
+    return _pairs(_read_all(images, skip), _read_all(held_out, skip), limits, same_set=False)
