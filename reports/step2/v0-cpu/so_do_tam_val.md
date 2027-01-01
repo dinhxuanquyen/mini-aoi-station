@@ -22,7 +22,9 @@ nên hơi lạc quan. mAP50 là điểm gộp mọi ngưỡng, từ 0 đến 1.
 Chạm là giao nhau ít nhất 1 pixel, không xét loại. Dễ hơn IoU nên không phải precision, recall.
 Ngưỡng tin cậy của B2 là 0.25, chưa phải ngưỡng Quyền chọn.
 
-| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Thời gian trung vị |
-|---|---|---|---|
-| B1 so mẫu (CPU) | 44 / 1185 | 133 / 1380 | 7.7 ms |
-| B2 YOLO (CPU) | 56 / 1185 | 114 / 1327 | 24.8 ms |
+Bảng ĐẠT giả lập là ảnh mẫu val được làm lệch và nhiễu nhẹ. Báo một khung trở lên là báo nhầm cả bảng.
+
+| Cách | Nhãn không được chạm | Khung không chạm nhãn nào | Bảng ĐẠT giả lập bị báo lỗi | Thời gian trung vị |
+|---|---|---|---|---|
+| B1 so mẫu (CPU) | 44 / 1185 | 133 / 1380 | 0 / 200 | 7.8 ms |
+| B2 YOLO (CPU) | 56 / 1185 | 114 / 1327 | 76 / 200 | 223.7 ms |
