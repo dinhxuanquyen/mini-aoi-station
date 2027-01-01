@@ -1,0 +1,36 @@
+# Cấu hình trạm kiểm tra giả lập. Đổi xong phải khởi động lại backend.
+
+board:
+  rows: 4                  # 4 x 6 = 24 ảnh nhỏ mỗi bảng
+  cols: 6
+  defect_board_rate: 0.15  # tỷ lệ bảng có lỗi, số tự đặt, không phải số của nhà máy thật
+  max_defect_tiles: 3
+
+line:
+  stations: [ST-01, ST-02, ST-03]  # các trạm thay nhau nhận bảng
+  start_at: "2027-01-04T06:00:00"  # giờ giả lập của bảng đầu tiên
+  minutes_per_board: 2             # giờ giả lập giữa hai bảng
+  seconds_per_board: 3             # giờ thật giữa hai bảng khi băng chuyền chạy
+  seed: 2024
+  # Nhóm bảng mạch đóng vai "hàng sản xuất", lấy từ tập val. Ảnh sai ở đây được dùng để train lại,
+  # nên nhóm này KHÔNG được dùng để so model cũ với model mới.
+  production_groups: [group77000]
+
+thresholds:          # mức ban đầu, chưa dựa trên số đo; chỉnh trên màn hình trạm
+  review_from: 0.25
+  fail_from: 0.60
+
+alert:
+  baseline_hours: 24    # lấy mức bình thường từ chừng này giờ gần nhất
+  min_baseline_boards: 20
+  min_boards: 5         # giờ có ít bảng hơn thì không kết luận
+  sigma: 3
+
+# Sự cố bật tắt được trên màn hình trạm. Ý nghĩa của level: xem src/aoi/simulation/incidents.py
+incidents:
+  - {id: dark-st3, name: "Đèn trạm ST-03 yếu dần", name_zh: "ST-03 灯光变暗", kind: dark, level: 0.55, stations: [ST-03]}
+  - {id: shift-st1, name: "Trạm ST-01 chụp lệch", name_zh: "ST-01 拍摄偏移", kind: shift, level: 6, stations: [ST-01]}
+  - {id: noise-night, name: "Ca đêm ảnh bị nhiễu", name_zh: "夜班图像噪声", kind: noise, level: 42, shifts: [night], chance: 0.1}
+  - {id: missing-tile, name: "Máy scan rớt ảnh", name_zh: "扫描缺图", kind: missing_image, chance: 0.02}
+  - {id: corrupt-tile, name: "File ảnh bị hỏng", name_zh: "图像文件损坏", kind: corrupt_image, chance: 0.02}
+  - {id: no-template, name: "Không tìm thấy ảnh mẫu", name_zh: "缺少标准图", kind: missing_template, chance: 0.02}

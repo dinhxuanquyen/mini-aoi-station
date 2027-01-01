@@ -1,0 +1,91 @@
+"""Đọc cấu hình từ biến môi trường và configs/station.yaml."""
+
+import os
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+from aoi.inspection.decision import Thresholds
+from aoi.monitoring.alerts import AlertConfig
+from aoi.simulation.board_maker import BoardPlan
+from aoi.simulation.incidents import Incident
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+@dataclass(frozen=True)
+class NamedIncident:
+    incident: Incident
+    name: str
+    name_zh: str
+
+
+@dataclass(frozen=True)
+class LineConfig:
+    stations: tuple[str, ...]
+    start_at: datetime
+    minutes_per_board: float
+    seconds_per_board: float
+    seed: int
+    production_groups: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_root: Path  # thư mục DeepPCB
+    station_dir: Path  # cơ sở dữ liệu và ảnh của trạm
+    model_dir: Path
+    board: BoardPlan
+    line: LineConfig
+    thresholds: Thresholds
+    alert: AlertConfig
+    incidents: tuple[NamedIncident, ...]
+    ticket: str | None = None  # tên phiếu việc nếu đang mở dữ liệu của một phiếu
+
+    @property
+    def db_path(self) -> Path:
+        return self.station_dir / "station.db"
+
+
+def parse_incident(raw: dict) -> NamedIncident:
+    raw = dict(raw)
+    name, name_zh = raw.pop("name", raw["id"]), raw.pop("name_zh", "")
+    for key in ("stations", "shifts"):
+        raw[key] = tuple(raw.get(key, ()))
+    raw["cells"] = tuple(tuple(cell) for cell in raw.get("cells", ()))
+    for key in ("start", "end"):
+        if raw.get(key):
+            raw[key] = datetime.fromisoformat(raw[key])
+    return NamedIncident(Incident(**raw), name, name_zh)
+
+
+def env_path(name: str, default: Path) -> Path:
+    return Path(os.environ.get(name) or default)
+
+
+def load_settings() -> Settings:
+    config_path = env_path("AOI_CONFIG", ROOT / "configs" / "station.yaml")
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    line = raw["line"]
+    station_dir = env_path("AOI_STATION_DIR", ROOT / "data" / "station")
+    ticket_file = station_dir / "ticket.txt"
+    return Settings(
+        data_root=env_path("AOI_DATA_ROOT", ROOT / "data" / "DeepPCB"),
+        station_dir=station_dir,
+        model_dir=env_path("AOI_MODEL_DIR", ROOT / "models"),
+        board=BoardPlan(**raw["board"]),
+        line=LineConfig(
+            stations=tuple(line["stations"]),
+            start_at=datetime.fromisoformat(line["start_at"]),
+            minutes_per_board=line["minutes_per_board"],
+            seconds_per_board=line["seconds_per_board"],
+            seed=line["seed"],
+            production_groups=frozenset(line["production_groups"]),
+        ),
+        thresholds=Thresholds(**raw["thresholds"]),
+        alert=AlertConfig(**raw["alert"]),
+        incidents=tuple(parse_incident(i) for i in raw.get("incidents", [])),
+        ticket=ticket_file.read_text(encoding="utf-8").strip() if ticket_file.exists() else None,
+    )

@@ -15,9 +15,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+app = ["fastapi>=0.115", "uvicorn>=0.30", "pyyaml>=6.0"]
 # Ultralytics dùng giấy phép AGPL-3.0. Cài PyTorch bản GPU trước, xem docs/training.md.
 train = ["ultralytics>=8.4.271"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+dev = ["mini-aoi-station[app]", "pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
