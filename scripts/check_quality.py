@@ -12,20 +12,14 @@ import sys
 from pathlib import Path
 
 from _common import DATA_ROOT, STEP6_DIR
-from aoi.data.dataset import load_split
-from aoi.data.quality import QualityLimits, check_images, find_overlap
-from aoi.data.split import load_train_val
+from aoi.data.quality import QualityLimits, check_images, find_overlap, images_in
+from aoi.data.split import load_part
 
 NAMES = {"broken": "hỏng, không mở được", "blank": "trắng trơn hoặc đen kịt", "blurry": "mờ", "dark": "tối"}
-IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".bmp"}
 
 
-def deeppcb(split: str) -> list[tuple[str, Path]]:
-    if split == "test":
-        samples = load_split(DATA_ROOT, "test")
-    else:
-        samples = load_train_val(DATA_ROOT)[0 if split == "train" else 1]
-    return [(s.name, s.test_path) for s in samples]
+def deeppcb(part: str) -> list[tuple[str, Path]]:
+    return [(s.name, s.test_path) for s in load_part(DATA_ROOT, part)]
 
 
 def main() -> None:
@@ -42,8 +36,7 @@ def main() -> None:
 
     if args.folder:
         label = args.folder.resolve().name
-        paths = sorted(p for p in args.folder.rglob("*") if p.suffix.lower() in IMAGE_TYPES)
-        images = [(p.relative_to(args.folder).as_posix(), p) for p in paths]
+        images = images_in(args.folder)
         if not images:
             sys.exit(f"Không có ảnh nào trong {args.folder}")
     else:

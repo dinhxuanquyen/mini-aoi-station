@@ -22,3 +22,11 @@ def load_train_val(data_root: Path) -> tuple[list[Sample], list[Sample]]:
     train = [s for s in samples if board_group(s) not in VAL_GROUPS]
     val = [s for s in samples if board_group(s) in VAL_GROUPS]
     return train, val
+
+
+def load_part(data_root: Path, part: str) -> list[Sample]:
+    """part là train, val hoặc test."""
+    if part == "test":
+        return load_split(data_root, "test")
+    train, val = load_train_val(data_root)
+    return {"train": train, "val": val}[part]

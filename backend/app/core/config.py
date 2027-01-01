@@ -36,6 +36,7 @@ class LineConfig:
 class Settings:
     data_root: Path  # thư mục DeepPCB
     station_dir: Path  # cơ sở dữ liệu và ảnh của trạm
+    incoming_dir: Path  # mỗi lô ảnh mới nhận là một thư mục con
     model_dir: Path
     train_report_dir: Path  # nơi scripts/train_yolo.py ghi lại cấu hình của từng lần train
     board: BoardPlan
@@ -75,6 +76,7 @@ def load_settings() -> Settings:
     return Settings(
         data_root=env_path("AOI_DATA_ROOT", ROOT / "data" / "DeepPCB"),
         station_dir=station_dir,
+        incoming_dir=env_path("AOI_INCOMING_DIR", ROOT / "data" / "incoming"),
         model_dir=env_path("AOI_MODEL_DIR", ROOT / "models"),
         train_report_dir=ROOT / "reports" / "step2",
         board=BoardPlan(**raw["board"]),

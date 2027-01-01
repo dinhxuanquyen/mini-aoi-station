@@ -16,7 +16,14 @@ from aoi.data.dataset import read_gray
 
 GRID = 4  # chia ảnh thành 4 x 4 ô khi đo độ sáng
 MIN_CONTRAST = 40  # ô ít tương phản hơn chừng này thì không có cả nền lẫn đồng
+IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".bmp"}
 THUMB = 32  # cạnh của ảnh thu nhỏ dùng để so trùng
+
+
+def images_in(folder: Path) -> list[tuple[str, Path]]:
+    """Mọi ảnh trong thư mục, kể cả thư mục con. Tên là đường dẫn tính từ folder."""
+    paths = sorted(p for p in Path(folder).rglob("*") if p.suffix.lower() in IMAGE_TYPES and p.is_file())
+    return [(p.relative_to(folder).as_posix(), p) for p in paths]
 
 
 @dataclass(frozen=True)
