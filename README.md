@@ -6,15 +6,34 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Đang ở Bước 1 (dữ liệu và so ảnh với mẫu chuẩn).
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 1 (dữ liệu và so ảnh với mẫu chuẩn).
 
 | Phần | Trạng thái |
 |---|---|
 | Kiểm tra bộ dữ liệu DeepPCB | Xong |
 | 12 ảnh mẫu có khung lỗi, đủ 6 loại | Xong |
-| B1: so ảnh với mẫu bằng OpenCV | Bản nháp, còn báo thừa nhiều, chưa chốt cấu hình |
-| Số đo B1 trên 50 ảnh, precision, recall | Chưa đo |
-| Đổi nhãn sang YOLO | Chưa làm |
+| B1: so ảnh với mẫu bằng OpenCV | Xong, cấu hình chọn trên ảnh train |
+| Số đo thô của B1 trên 50 ảnh val | Xong, xem bên dưới |
+| Đổi nhãn sang YOLO, precision, recall | Có đề bài và test, chưa viết |
+
+## Kết quả B1
+
+Đo trên 50 cặp ảnh val, gồm các nhóm bảng mạch không dùng để dò cấu hình. Tập test chưa đụng tới.
+
+| Số đo | Kết quả |
+|---|---|
+| Khung nhãn không được khung B1 nào chạm vào | 6 / 284 |
+| Khung B1 không chạm khung nhãn nào | 48 / 348 |
+| Ảnh có ít nhất một khung thừa | 10 / 50 |
+| Bảng ĐẠT giả lập bị báo lỗi | 0 / 50 |
+| Thời gian mỗi cặp ảnh (trung vị, chỉ CPU) | 11,1 ms |
+| Precision, recall | chưa đo |
+
+"Chạm" là giao nhau ít nhất 1 pixel, dễ hơn nhiều so với cách chấm bằng IoU, nên không dùng thay precision/recall.
+Bảng ĐẠT là ảnh mẫu được làm lệch và nhiễu nhẹ bằng máy tính. Con số 0 / 50 không nói lên tỷ lệ báo nhầm trong thực tế.
+
+Điểm yếu đã biết: B1 chỉ dịch cả ảnh mẫu theo một hướng. Khi ảnh méo nhẹ, nửa trái và nửa phải lệch khác nhau
+thì mép đường mạch bị báo nhầm. 45 trong 48 khung thừa nằm ở nhóm `group50600`. Xem `reports/step1/b1_4_anh_kho.png`.
 
 ## Chạy thử (Windows PowerShell)
 
@@ -25,13 +44,16 @@ pip install -e ".[dev]"
 python scripts/download_data.py   # tải DeepPCB về data/
 python scripts/check_dataset.py   # đếm ảnh, kiểm tra nhãn
 python scripts/show_samples.py    # vẽ ảnh mẫu vào reports/step1/
+python scripts/tune_b1.py         # dò cấu hình B1 trên 100 ảnh train
+python scripts/run_b1.py          # đo B1 trên 50 ảnh val
 pytest                            # chạy kiểm thử
+pytest tests/exercises            # chấm bài tự viết
 ```
 
 ## Cấu trúc
 
 ```
-src/aoi/      thư viện chính: data/ (dữ liệu), inspection/ (kiểm tra)
+src/aoi/      thư viện chính: đọc dữ liệu, kiểm tra, đo, giả lập
 scripts/      lệnh chạy từ terminal
 tests/        kiểm thử
 docs/         tài liệu
