@@ -27,12 +27,16 @@ def list_boards(
     show: Literal["all", "waiting", "reviewed"] = "all",
     station: str | None = None,
     serial: str | None = Query(default=None, max_length=40),
+    hour: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}$"),
     limit: int = Query(default=50, ge=1, le=500),
 ):
     where, args = [FILTERS[show]], []
     if station:
         where.append("station = ?")
         args.append(station)
+    if hour:
+        where.append("substr(captured_at, 1, 13) = ?")
+        args.append(hour)
     if serial:
         where.append("instr(serial, ?) > 0")
         args.append(serial.strip().upper())
