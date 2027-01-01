@@ -29,7 +29,7 @@ nên đừng hỏi kèm thông tin riêng. Dùng model khác thì đặt `LLM_MO
 
 ```powershell
 python scripts/eval_assistant.py         # không cần khóa, không tốn tiền
-python scripts/eval_assistant.py --llm   # gọi LLM thật, khoảng 50 lần gọi
+python scripts/eval_assistant.py --llm   # gọi LLM thật, mỗi câu tối đa một lần gọi
 ```
 
 Kết quả khi không có LLM, chi tiết ở [reports/step7/assistant_eval.md](../reports/step7/assistant_eval.md):

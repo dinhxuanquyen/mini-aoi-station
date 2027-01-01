@@ -1,0 +1,19 @@
+.assistant { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.assistant-main, .turns { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ask input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #fff; font-size: 16px; }
+.assistant h3 { margin: 0; font-size: 13px; color: var(--muted); }
+.assistant .caution { margin: 0; }
+.unknown { padding: 8px 12px; border: 1px dashed var(--muted); border-radius: 3px; font-weight: 600; }
+.answer { display: grid; gap: 6px; font-size: 16px; }
+.answer sup { color: var(--control); font-weight: 600; }
+.sources { display: grid; gap: 10px; padding-left: 22px; list-style: decimal; }
+.sources blockquote { margin: 4px 0; padding: 8px 12px; border-left: 3px solid var(--control); background: var(--sheet); white-space: pre-line; }
+.sources mark { background: var(--review-bg); color: inherit; }
+.sources small, .handbook small { color: var(--muted); }
+.handbook ul { display: grid; gap: 8px; font-size: 14px; }
+.handbook small { display: block; }
+
+@media (max-width: 900px) {
+  .assistant { grid-template-columns: minmax(0, 1fr); }
+}

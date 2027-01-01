@@ -47,10 +47,10 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .shell > main { flex: 1; min-height: 0; }
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 0 16px; background: var(--ink); color: #fff; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0 16px; background: var(--ink); color: #fff; }
 .topbar strong { font: 600 18px var(--numbers); }
 .topbar nav { display: flex; flex-wrap: wrap; }
-.topbar a { color: #fff; text-decoration: none; padding: 11px 14px; border-bottom: 3px solid transparent; }
+.topbar a { color: #fff; text-decoration: none; padding: 11px 9px; border-bottom: 3px solid transparent; }
 .topbar a:hover { background: #333d47; }
 .topbar a[aria-current] { border-color: var(--review-bg); background: #333d47; }
 .topbar p { margin-left: auto; font-size: 13px; color: #c9ced3; }

@@ -6,7 +6,7 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Trạm, màn hình QC, thống kê và vòng cải tiến đã chạy được; việc train YOLO của Bước 2 vẫn đang chạy song song.
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Trạm, màn hình QC, thống kê, vòng cải tiến, công cụ dữ liệu và trợ lý đã chạy được; việc train YOLO của Bước 2 vẫn đang chạy song song.
 
 | Phần | Trạng thái |
 |---|---|
@@ -24,6 +24,8 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | Tìm ảnh hỏng, mờ, tối, trùng; ảnh lọt từ tập chấm điểm vào train | Xong, đo trên ảnh hỏng giả lập |
 | Xuất COCO, đọc lại khớp cả 10.013 khung | Xong |
 | Xuất YOLO | Script đã sẵn, chờ hàm đổi nhãn |
+| Trợ lý hỏi đáp: tìm trong sổ tay giả lập, dẫn nguồn, nói không biết | Xong, có số đo bên dưới |
+| Câu trả lời do LLM viết | Code đã sẵn, chưa chạy với LLM thật vì chưa có khóa API |
 | Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA | Có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
 
 ![Màn hình trạm](docs/images/tram.png)
@@ -33,6 +35,8 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 ![Màn hình thống kê](docs/images/thong-ke.png)
 
 ![Màn hình dữ liệu](docs/images/du-lieu.png)
+
+![Màn hình trợ lý](docs/images/tro-ly.png)
 
 ## Kết quả B1
 
@@ -52,6 +56,18 @@ Bảng ĐẠT là ảnh mẫu được làm lệch và nhiễu nhẹ bằng máy
 
 Điểm yếu đã biết: B1 chỉ dịch cả ảnh mẫu theo một hướng. Khi ảnh méo nhẹ, nửa trái và nửa phải lệch khác nhau
 thì mép đường mạch bị báo nhầm. 45 trong 48 khung thừa nằm ở nhóm `group50600`. Xem `reports/step1/b1_4_anh_kho.png`.
+
+## Kết quả trợ lý hỏi đáp
+
+Chấm bằng 28 câu để riêng, không dùng khi chỉnh máy. Chưa có LLM, chỉ tìm trong sổ tay.
+
+| Số đo | Kết quả |
+|---|---|
+| Câu có trong sổ tay: đưa đúng mục | 15 / 17 |
+| Câu bẫy không có trong sổ tay: nói không biết | 8 / 11 |
+| Khi có LLM | chưa đo |
+
+Câu hỏi và sổ tay do cùng một người soạn, nên điểm thật có thể thấp hơn. Các câu sai: [docs/assistant.md](docs/assistant.md).
 
 ## Chạy thử (Windows PowerShell)
 
@@ -97,6 +113,7 @@ data/         dữ liệu tải về, không đưa lên GitHub
 
 Chạy trạm kiểm tra: [docs/station.md](docs/station.md). Thống kê và vòng cải tiến: [docs/improvement.md](docs/improvement.md).
 Kiểm tra chất lượng ảnh: [docs/data-quality.md](docs/data-quality.md). Gán nhãn và xuất COCO, YOLO: [docs/labeling.md](docs/labeling.md).
+Trợ lý hỏi đáp và cách bật LLM: [docs/assistant.md](docs/assistant.md).
 Phiếu việc: [docs/tickets](docs/tickets/README.md). Train YOLO: [docs/training.md](docs/training.md).
 
 ## Dữ liệu

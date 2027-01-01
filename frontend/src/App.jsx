@@ -12,6 +12,7 @@ const PAGES = {
   models: lazy(() => import("./features/models/ModelsPage.jsx")),
   labeling: lazy(() => import("./features/labeling/LabelingPage.jsx")),
   datasets: lazy(() => import("./features/datasets/DatasetsPage.jsx")),
+  assistant: lazy(() => import("./features/assistant/AssistantPage.jsx")),
 };
 
 export default function App() {
@@ -42,7 +43,7 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <p>Nhà máy giả định, bảng mạch ghép giả lập</p>
+        <p>Nhà máy và bảng mạch giả lập</p>
       </header>
       <main>
         <Suspense fallback={<p className="empty">Đang mở trang</p>}>

@@ -7,6 +7,7 @@ export const TEXT = {
   models: ["Model", "模型"],
   labeling: ["Gán nhãn", "标注"],
   datasets: ["Dữ liệu", "数据"],
+  assistant: ["Trợ lý", "助手"],
 
   PASS: ["ĐẠT", "合格"],
   FAIL: ["LỖI", "不合格"],
@@ -84,6 +85,11 @@ export const TEXT = {
   dark: ["Tối", "过暗"],
   exactCopy: ["Giống hệt", "完全相同"],
   nearCopy: ["Gần giống", "相似"],
+  askHandbook: ["Hỏi sổ tay xử lý lỗi", "查询处理手册"],
+  ask: ["Hỏi", "提问"],
+  unknownAnswer: ["Không biết, sổ tay không có", "不知道，手册中没有"],
+  sources: ["Nguồn trong sổ tay", "手册出处"],
+  handbook: ["Mục lục sổ tay", "手册目录"],
   isDone: ["Ảnh này đã xem xong", "本图已完成复判"],
 };
 
