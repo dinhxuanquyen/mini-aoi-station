@@ -5,9 +5,9 @@ Số trong ngoặc là bước sẽ tạo thư mục, "có" là đã nằm trong
 ```
 mini-aoi-factory/
 ├── .github/            (có)  kiểm tra tự động, mẫu pull request
-├── configs/            (2)   cấu hình train, ngưỡng, kịch bản sự cố
+├── configs/            (có)  cấu hình train; sau này thêm ngưỡng, kịch bản sự cố
 ├── data/               (có)  dữ liệu tải về, không commit
-├── models/             (2)   trọng số model, không commit
+├── models/             (có)  trọng số model, không commit
 ├── docs/               (có)  kiến trúc, hướng dẫn
 │   ├── tickets/        (4)   báo cáo từng phiếu việc
 │   └── knowledge/      (7)   tài liệu xử lý lỗi giả lập
@@ -15,10 +15,10 @@ mini-aoi-factory/
 ├── scripts/            (có)  lệnh chạy từ terminal
 ├── src/aoi/            (có)  thư viện lõi, không biết gì về web
 │   ├── data/           (có)  đọc dữ liệu, chia tập, đổi nhãn
-│   ├── inspection/     (có)  B1 so mẫu; sau này thêm B2 YOLO, quy tắc quyết định
-│   ├── evaluation/     (có)  đếm thô; precision, recall (đề bài)
+│   ├── inspection/     (có)  B1 so mẫu, B2 YOLO; sau này thêm quy tắc quyết định
+│   ├── evaluation/     (có)  đếm thô; precision, recall (đề bài); chấm B1 và B2
 │   ├── simulation/     (có)  bảng ĐẠT giả lập; sau này thêm băng chuyền, sự cố
-│   ├── training/       (2)   train và so sánh model
+│   ├── training/       (có)  xuất dữ liệu cho YOLO; sau này thêm so model cũ với mới
 │   └── assistant/      (7)   tìm tài liệu, trả lời có dẫn nguồn
 ├── backend/            (4)   FastAPI và SQLite
 ├── frontend/           (4)   React + Vite

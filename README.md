@@ -6,7 +6,7 @@ Nhà máy trong dự án là giả định.
 
 ## Trạng thái
 
-Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 1 (dữ liệu và so ảnh với mẫu chuẩn).
+Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh kiện. Đang ở Bước 2 (train YOLO và so với cách so mẫu).
 
 | Phần | Trạng thái |
 |---|---|
@@ -15,6 +15,7 @@ Trạm kiểm tra giả lập soi bảng mạch trần, trước khi gắn linh 
 | B1: so ảnh với mẫu bằng OpenCV | Xong, cấu hình chọn trên ảnh train |
 | Số đo thô của B1 trên 50 ảnh val | Xong, xem bên dưới |
 | Đổi nhãn sang YOLO, precision, recall | Có đề bài và test, chưa viết |
+| B2: train YOLO26 nano, chọn ngưỡng, bảng so B1 với B2 | Script đã sẵn, chưa train, chưa đo |
 
 ## Kết quả B1
 
@@ -50,6 +51,8 @@ pytest                            # chạy kiểm thử
 pytest tests/exercises            # chấm bài tự viết
 ```
 
+Train YOLO: làm theo [docs/training.md](docs/training.md).
+
 ## Cấu trúc
 
 ```
@@ -57,6 +60,7 @@ src/aoi/      thư viện chính: đọc dữ liệu, kiểm tra, đo, giả l�
 scripts/      lệnh chạy từ terminal
 tests/        kiểm thử
 docs/         tài liệu
+configs/      cấu hình train
 reports/      kết quả đã xuất
 data/         dữ liệu tải về, không đưa lên GitHub
 ```
