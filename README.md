@@ -51,8 +51,6 @@ pytest                            # chạy kiểm thử
 pytest tests/exercises            # chấm bài tự viết
 ```
 
-Train YOLO: làm theo [docs/training.md](docs/training.md).
-
 ## Cấu trúc
 
 ```
@@ -65,7 +63,7 @@ reports/      kết quả đã xuất
 data/         dữ liệu tải về, không đưa lên GitHub
 ```
 
-Chi tiết: [docs/architecture.md](docs/architecture.md). Quy ước nhánh và commit: [CONTRIBUTING.md](CONTRIBUTING.md).
+Chi tiết: [docs/architecture.md](docs/architecture.md). Train YOLO: [docs/training.md](docs/training.md). Quy ước nhánh và commit: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Dữ liệu
 
