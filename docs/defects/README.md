@@ -1,38 +1,38 @@
 # Danh mục lỗi
 
-Dùng khi gán nhãn và khi QC xem bảng mạch. Mỗi loại có 4 ví dụ lấy từ tập train, hàng trên là ảnh mẫu, hàng dưới là
-ảnh kiểm tra. Màu đen là đồng, màu trắng là nền. Ảnh tạo bằng `python scripts/make_defect_examples.py`.
+Dùng khi gán nhãn và khi QC xem bảng. Mỗi loại có 4 ví dụ lấy từ tập train, hàng trên là bảng tốt cùng loại, hàng dưới là
+bảng lỗi. Ảnh tạo bằng `python scripts/make_defect_examples.py`.
 
-Phần "Dấu hiệu nhận ra" và "Dễ nhầm với" do **Quyền viết** trong `configs/defect_catalog.json`, trang gán nhãn đọc từ đó.
-Khi viết, hãy nhìn ảnh và trả lời:
-
-1. Lỗi này thêm đồng hay mất đồng so với mẫu?
-2. Nó nằm ở mép, ở giữa vùng đồng, hay ở nền trống?
-3. Nó có làm đứt hoặc nối hai phần không?
-4. Nếu chỉ được hỏi một câu để phân biệt với loại dễ nhầm nhất, bạn hỏi gì?
-
+Dấu hiệu nhận ra và chỗ dễ nhầm nằm trong `configs/defect_catalog.json`, trang gán nhãn đọc từ đó.
 Tên tiếng Trung, phiên âm và nguồn: [defect-glossary.md](../defect-glossary.md).
 
-## 1. open: đứt mạch (开路)
+Loại lỗi mới mà nhà máy tự đặt tên thì nên định nghĩa bằng câu trả lời cho bốn câu này:
 
-![open](open.png)
+1. So với bảng tốt thì thêm, mất, hay biến dạng cái gì?
+2. Nó nằm ở linh kiện, mối hàn, chân cắm hay mặt bảng?
+3. Nhỏ tới mức nào thì vẫn chấp nhận được?
+4. Nếu chỉ được hỏi một câu để phân biệt với loại dễ nhầm nhất thì hỏi gì?
 
-## 2. short: chập mạch (短路)
+## 1. missing: thiếu linh kiện (漏件)
 
-![short](short.png)
+![missing](missing.jpg)
 
-## 3. mousebite: chuột cắn (鼠咬)
+## 2. solder: thiếc thừa, dính chân (多锡/连锡)
 
-![mousebite](mousebite.png)
+![solder](solder.jpg)
 
-## 4. spur: gai đồng (毛刺)
+## 3. bent: cong chân, bẻ lệch (脚歪)
 
-![spur](spur.png)
+![bent](bent.jpg)
 
-## 5. copper: đồng thừa (残铜)
+## 4. scratch: xước (刮伤)
 
-![copper](copper.png)
+![scratch](scratch.jpg)
 
-## 6. pin-hole: lỗ kim (针孔)
+## 5. extra: vật lạ (异物)
 
-![pin-hole](pin-hole.png)
+![extra](extra.jpg)
+
+## 6. damage: linh kiện hỏng (损件)
+
+![damage](damage.jpg)

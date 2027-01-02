@@ -1,9 +1,0 @@
-test: 500 ảnh
-Giới hạn: độ nét 0.45, độ sáng 205, độ giống 0.97
-Ảnh hỏng, không mở được: 0
-Ảnh trắng trơn hoặc đen kịt: 0
-Ảnh mờ: 0
-Ảnh tối: 0
-Cặp trùng trong tập này: 0 cặp giống hệt, 1 cặp gần giống
-  92000114 ~ 92000118 (0.992)
-Cặp trùng với val: 0 cặp giống hệt, 0 cặp gần giống

@@ -13,7 +13,7 @@ Kiểm tra ống kính có bám bụi không, rồi chỉnh lại tiêu cự b�
 
 ## Ảnh bị lệch
 
-Kiểm tra chốt định vị và kẹp giữ bảng. Lệch quá 5 pixel so với mẫu thì phải căn lại máy trước khi chạy tiếp.
+Kiểm tra chốt định vị và kẹp giữ bảng. Lệch quá 50 pixel so với bảng chuẩn thì phải căn lại máy trước khi chạy tiếp.
 
 ## Thiếu ảnh hoặc file hỏng
 

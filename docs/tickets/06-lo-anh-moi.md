@@ -2,12 +2,12 @@
 
 **Người gửi:** kỹ sư bên dây chuyền hai. **Mức độ:** làm trong tuần.
 
-> Bên tôi gửi 90 ảnh, chụp bằng hai camera A và B, đánh số theo thứ tự chụp. Đã xem qua, ảnh đẹp cả.
+> Bên tôi gửi 90 ảnh, camera A chụp mạch pcb1, camera B chụp mạch pcb3, đánh số theo thứ tự chụp. Đã xem qua, ảnh đẹp cả.
 > Ghép luôn vào tập train giúp, càng nhiều ảnh càng tốt.
 
-**Tạo dữ liệu:** `python scripts/make_incoming_lot.py`, ảnh nằm trong `data/incoming/lo-06/`.
+**Tạo dữ liệu:** `python scripts/make_incoming_lot.py`, ảnh nằm trong `data/assembly/incoming/lo-06/`.
 
-Xem bằng trang **Dữ liệu** trên web, hoặc `python scripts/check_quality.py --folder data/incoming/lo-06`.
+Xem bằng trang **Dữ liệu** trên web, hoặc `python scripts/check_quality.py --folder data/assembly/incoming/lo-06`.
 
 ## Việc cần làm
 
@@ -19,7 +19,7 @@ Xem bằng trang **Dữ liệu** trên web, hoặc `python scripts/check_quality
 
 ## Cẩn thận
 
-Dây chuyền hai là giả định. Các ảnh còn lại của lô thật ra lấy từ tập train của DeepPCB, nên trong bài này không cần so lô mới
+Dây chuyền hai là giả định. Các ảnh còn lại của lô thật ra lấy từ tập train của VisA, nên trong bài này không cần so lô mới
 với train. Ngoài đời thì phải so.
 
 ## Câu hỏi để tự kiểm tra

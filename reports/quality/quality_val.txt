@@ -1,0 +1,9 @@
+val: 634 ảnh
+Giới hạn: độ nét 0.42, độ sáng {'pcb1': 105, 'pcb2': 68, 'pcb3': 70, 'pcb4': 26}, độ giống 0.98
+Ảnh hỏng, không mở được: 0
+Ảnh trơn một màu: 0
+Ảnh mờ: 3 (pcb4_good_0187, pcb4_good_0215, pcb4_good_0245)
+Ảnh tối: 0
+Cặp trùng trong tập này: 0 cặp giống hệt, 1 cặp gần giống
+  pcb1_good_0187 ~ pcb1_good_0188 (0.999)
+Cặp trùng với test: 0 cặp giống hệt, 0 cặp gần giống

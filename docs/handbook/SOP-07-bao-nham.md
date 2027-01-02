@@ -4,7 +4,7 @@
 
 ## Các bước kiểm tra
 
-Mở ít nhất 10 ảnh bị báo nhầm và so với ảnh mẫu trước khi chỉnh bất cứ thứ gì.
+Mở ít nhất 10 ảnh bị báo nhầm và so với bảng tốt cùng loại trước khi chỉnh bất cứ thứ gì.
 Ghi lại các ảnh đó thuộc trạm nào, ca nào, ô nào trên bảng và từ mấy giờ.
 So với trạm khác trong cùng khoảng thời gian để biết vấn đề nằm ở một trạm hay ở cả dây chuyền.
 

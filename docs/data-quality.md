@@ -3,16 +3,16 @@
 Chạy trước khi gán nhãn hoặc trước khi đem ảnh đi train:
 
 ```powershell
-python scripts/check_quality.py --split train                  # ảnh DeepPCB
-python scripts/check_quality.py --folder data/incoming/lo-06   # lô ảnh mới nhận
+python scripts/check_quality.py --split train                  # ảnh VisA
+python scripts/check_quality.py --folder data/assembly/incoming/lo-06   # lô ảnh mới nhận
 ```
 
 Hoặc mở trang **Dữ liệu** trên web: chọn tập ảnh, bấm Kiểm tra, xem ảnh bị báo và từng cặp trùng đặt cạnh nhau.
-Lô ảnh mới thì chép vào `data/incoming/<tên lô>/` trước.
+Lô ảnh mới thì chép vào `data/assembly/incoming/<tên lô>/pcb1/` trước, tên thư mục con là loại bảng.
 
 Script luôn so lô ảnh với val và test. Ảnh trùng với hai tập này mà đem train thì điểm số cao giả.
 
-Kết quả in ra màn hình và lưu ở `reports/step6/`. Script chỉ báo, không xóa hay sửa ảnh nào.
+Kết quả in ra màn hình và lưu ở `reports/quality/`. Script chỉ báo, không xóa hay sửa ảnh nào.
 
 ## Đo cái gì
 
@@ -20,32 +20,37 @@ Kết quả in ra màn hình và lưu ở `reports/step6/`. Script chỉ báo, k
 |---|---|---|
 | Hỏng | không mở được, hoặc file JPEG bị cụt phần cuối | luôn báo |
 | Trơn | cả ảnh gần như một màu | chênh lệch sáng tối dưới 40 |
-| Mờ | mép rõ nhất đổi từ đen sang trắng nhanh tới đâu, 1 là trong đúng một pixel | dưới 0,45 |
-| Tối | chia ảnh thành 16 ô, lấy độ sáng nền của ô tối nhất | dưới 205 trên 255 |
-| Trùng | giống hệt: cùng nội dung file. Gần giống: so ảnh thu nhỏ 32x32 | độ giống từ 0,97 |
+| Mờ | mép rõ nhất đổi từ đen sang trắng nhanh tới đâu, 1 là trong đúng một pixel | dưới 0,42 |
+| Tối | chia ảnh thành 16 ô, lấy độ sáng của ô tối nhất | pcb1: 105, pcb2: 68, pcb3: 70, pcb4: 26 |
+| Trùng | giống hệt: cùng nội dung file. Gần giống: so chi tiết nhỏ của ảnh thu về 64x64 | độ giống từ 0,98 |
 
-Cách đo mờ hay gặp nhất là phương sai của Laplacian. Ở đây không dùng được: trên ảnh train gốc, số này đi từ 34 đến 19.082
-chỉ vì bảng thưa hay dày đường đồng, nên bảng thưa luôn bị coi là mờ.
+Mỗi loại mạch chụp trên nền sáng khác nhau, nên mức tối đặt riêng. Không biết loại mạch thì lấy mức thấp nhất.
 
 ## Bắt được bao nhiêu
 
-Ba giới hạn trên chọn bằng ảnh train, rồi đo trên 200 ảnh val bị làm hỏng bằng máy tính: `python scripts/eval_quality.py`.
-Kết quả: [reports/step6/quality_eval.md](../reports/step6/quality_eval.md).
+Giới hạn chọn bằng ảnh train, rồi đo trên 159 ảnh val bị làm hỏng bằng máy tính: `python scripts/eval_quality.py`.
+Kết quả: [quality_eval.md](../reports/quality/quality_eval.md).
 
-- 0/200 ảnh gốc bị báo mờ hoặc tối.
-- Mờ từ sigma 1 trở lên và tối 50% trở lên: bắt được 200/200. Mờ rất nhẹ (sigma 0,8) thì không bắt được ảnh nào.
+- Ảnh gốc bị báo oan: 1/159.
+- Mờ nhẹ (sigma 1) bắt được 150/159, mờ vừa trở lên bắt được hết.
+- Tối đều 50%: 159/159. Tối dần về một góc, mất 30% sáng: chỉ 106/159.
+- Nhiễu hạt và ảnh chụp lệch: **không bắt được**, vì không có cách đo riêng.
 - Đây là ảnh hỏng giả lập. Chưa đo trên ảnh chụp hỏng thật.
 
-## Kết quả trên DeepPCB
+## Kết quả trên VisA
 
-Cả 1.500 ảnh: không có ảnh hỏng, mờ hay tối. Không có hai file giống hệt nhau. Không có cặp gần giống nào giữa train, val và test.
+Không có file hỏng, không có hai file giống hệt nhau.
 
-Trong cùng một tập có 16 cặp gần giống (13 ở train, 2 ở val, 1 ở test). Mở vài cặp ra xem thì đường đồng gần như trùng nhau
-nhưng lỗi khác nhau, nên không phải ảnh thừa và được giữ lại.
+| Tập | Ảnh | Bị báo mờ | Bị báo tối | Cặp gần giống trong tập |
+|---|---|---|---|---|
+| train | 1.903 | 6 | 1 | 2 |
+| val | 634 | 3 | 0 | 1 |
+| test | 1.762 | 5 | 3 | 1 |
+
+Mọi ảnh bị báo mờ đều là pcb4. Có hai ảnh train gần giống một ảnh val (`pcb4_good_0766`), xem [dataset.md](dataset.md).
+Không có ảnh nào gần giống tập test.
 
 ## Điều cần cẩn thận
 
-- "Gần giống" không có nghĩa là thừa. Phải mở hai ảnh ra xem.
-- Ảnh nhiễu hạt nặng có thể bị báo nhầm là tối (68/200), vì ô toàn đồng bị nhiễu trông giống ô có nền tối.
-- Bản sao bị dịch 6 pixel chỉ nhận ra 135/200.
-- Không có cách đo riêng cho nhiễu hạt và ảnh chụp lệch.
+- "Gần giống" ở đây chỉ bắt được **cùng một tấm ảnh đã bị sửa nhẹ**: nén lại, làm tối, làm mờ. Bản sao bị dịch 5 pixel là không nhận ra (0/159).
+- Hai ảnh chụp cùng một mạch ở hai lần khác nhau thì công cụ này không thấy. Việc đó do `similar_boards.py` lo, xem [dataset.md](dataset.md).

@@ -68,32 +68,18 @@ python scripts/eval_assistant.py --llm   # gọi LLM đặt trong .env, dịch v
 
 | Bộ câu hỏi | Cách chạy | Dẫn đúng mục | Câu bẫy: nói không biết |
 |---|---|---|---|
-| Dùng để chọn giới hạn | không có LLM | 13/13 | 8/9 |
-| | Qwen3.5 4B nội bộ | 13/13 | 9/9 |
-| Để riêng để chấm | không có LLM | 15/17 | 8/11 |
-| | Qwen3.5 4B nội bộ | 14/17 | 11/11 |
-| Của Quyền | | chưa có | chưa có |
+| Dùng để chọn giới hạn | không có LLM | 11/13 | 8/9 |
+| Để riêng để chấm | không có LLM | 13/17 | 10/11 |
+| Cả hai bộ | có LLM | chưa đo | chưa đo |
+| Do người khác soạn | | chưa có | chưa có |
 
-Chi tiết: [không có LLM](../reports/step7/assistant_eval.md), [Qwen3.5 4B](../reports/step7/assistant_eval_llm.md).
+Chi tiết: [assistant_eval.md](../reports/assistant/assistant_eval.md).
 
-Cột "dẫn đúng mục" chỉ chấm nguồn. Đã đối chiếu cả 28 câu model viết với sổ tay: 2 câu sai nghĩa rõ ràng.
-
-- **Nói ngược sổ tay:** "Gai cách đường mạch bên cạnh 0,1 mm có phải gọt không?" Model nói không cần gọt. Sổ tay ghi gần hơn 0,15 mm thì phải gọt.
-- **Thêm nguyên nhân không có:** hỏi nguyên nhân chập mạch, model nói thêm là do cắt cầu đồng không đúng cách.
-
-Bước kiểm tra máy móc không chặn được hai câu này. Vì vậy chưa nên để ai làm theo câu trả lời mà không đọc đoạn gốc hiện ngay bên dưới.
-
-Lần đo Qwen dùng Ollama 0.40.26 trên máy cloud 4 nhân, chỉ có CPU, mất khoảng 17,5 giây mỗi câu (trung vị). Tốc độ trên RTX 3060: chưa đo.
-File model lấy từ [Docker Hub](https://hub.docker.com/r/ai/qwen3.5) (bản nén UD-Q4_K_XL), vì cloud không vào được ollama.com. Bản `ollama pull` tải về
-là cùng model nhưng nén kiểu Q4_K_M, nên điểm có thể lệch. Hãy chấm lại trên máy mình.
+Sổ tay và câu hỏi đã viết lại cho lỗi linh kiện và mối hàn, nên phần có LLM phải đo lại. Lần đo trước, trên sổ tay cũ về bảng mạch trần,
+Qwen3.5 4B chạy nội bộ dẫn đúng 14/17 mục và nói không biết ở 11/11 câu bẫy. Trong 28 câu nó viết có 2 câu sai nghĩa, một câu nói ngược sổ tay.
+Bước kiểm tra máy móc không chặn được hai câu đó, vì vậy đừng làm theo câu trả lời mà không đọc đoạn gốc hiện ngay bên dưới.
 
 Người viết trợ lý cũng là người soạn hai bộ đầu, nên điểm thật có thể thấp hơn.
 
-Kiểu sai hay gặp khi không có LLM: tìm theo từ nên không hiểu nghĩa. "Dung dịch ăn mòn đổ bỏ ở đâu?" có đủ từ trong sổ tay nhưng sổ tay không nói chuyện đổ bỏ.
-"Ai được phép chỉnh ngưỡng?" thì ngược lại, sổ tay viết là "đổi ngưỡng" nên máy không nhận ra. LLM ở bước 4 chặn được câu đầu, nhưng vẫn nói không biết với câu sau.
-
-## Bài của Quyền
-
-1. Đọc 11 quy trình trong `docs/handbook/`, sửa chỗ thấy vô lý và viết thêm ít nhất một quy trình của mình.
-2. Viết bộ câu hỏi bẫy vào `configs/assistant_questions_mine.yaml`, rồi chạy chấm.
-3. Chọn một câu máy trả lời sai và giải thích vì sao, trước khi sửa bất cứ gì.
+Kiểu sai hay gặp khi không có LLM: tìm theo từ nên không hiểu nghĩa. "Nhiệt độ lò hàn đặt bao nhiêu độ?" có đủ từ trong sổ tay nhưng sổ tay không ghi con số nào.
+"Ai được phép chỉnh ngưỡng?" thì ngược lại, sổ tay viết là "đổi ngưỡng" nên máy không nhận ra.

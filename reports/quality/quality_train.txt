@@ -1,0 +1,13 @@
+train: 1903 ảnh
+Giới hạn: độ nét 0.42, độ sáng {'pcb1': 105, 'pcb2': 68, 'pcb3': 70, 'pcb4': 26}, độ giống 0.98
+Ảnh hỏng, không mở được: 0
+Ảnh trơn một màu: 0
+Ảnh mờ: 6 (pcb4_good_0059, pcb4_good_0211, pcb4_good_0294, pcb4_good_0350, pcb4_good_0683, pcb4_good_0705)
+Ảnh tối: 1 (pcb2_good_0706)
+Cặp trùng trong tập này: 0 cặp giống hệt, 2 cặp gần giống
+  pcb1_good_0042 ~ pcb1_good_0043 (0.998)
+  pcb4_good_0765 ~ pcb4_good_0767 (0.998)
+Cặp trùng với val: 0 cặp giống hệt, 2 cặp gần giống
+  pcb4_good_0765 ~ pcb4_good_0766 (0.997)
+  pcb4_good_0767 ~ pcb4_good_0766 (0.996)
+Cặp trùng với test: 0 cặp giống hệt, 0 cặp gần giống
