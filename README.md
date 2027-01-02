@@ -1,20 +1,20 @@
 # Mini AOI Factory
 
-Phần mềm học tập mô phỏng trạm kiểm tra lỗi bảng mạch trần bằng ảnh, trước khi gắn linh kiện
+Phần mềm học tập mô phỏng trạm kiểm tra linh kiện và mối hàn bằng ảnh, sau khi gắn linh kiện
 (AOI: Automated Optical Inspection, kiểm tra quang học tự động). Nhà máy, số seri và sổ tay quy trình đều là giả định.
 
-*A learning project that simulates an optical inspection station for bare circuit boards. It compares template matching
-(OpenCV) with a YOLO nano model on the public DeepPCB dataset, lets an operator confirm or reject each finding,
-and feeds the mistakes back into training. Results below are provisional.*
+*A learning project that simulates an optical inspection station for assembled circuit boards: missing parts, solder bridges,
+bent pins, scratches. It compares a golden-board method (OpenCV) with a YOLO nano model on the public VisA dataset, lets an
+operator confirm or reject each finding, and feeds the mistakes back into training.*
 
-![Trạm kiểm tra: bản đồ bảng 24 ảnh, khung lỗi kèm loại và độ tin cậy](docs/images/tram.png)
+![Trạm kiểm tra: tấm mạch 8 ảnh, khung lỗi kèm loại và độ tin cậy](docs/images/tram.png)
 
 ## Làm được gì
 
 ```mermaid
 flowchart LR
-    A[Băng chuyền giả lập<br>24 ảnh mỗi bảng] --> B{Kiểm tra}
-    B --> B1[B1: so ảnh mẫu<br>OpenCV]
+    A[Băng chuyền giả lập<br>8 mạch mỗi tấm] --> B{Kiểm tra}
+    B --> B1[B1: so với bảng tốt<br>OpenCV]
     B --> B2[B2: YOLO26 nano]
     B1 --> C[Khung nghi lỗi]
     B2 --> C
@@ -38,70 +38,49 @@ flowchart LR
 
 Công nghệ: Python, OpenCV, Ultralytics, FastAPI, SQLite, React, Vite, pytest, Docker Compose. Giao diện tiếng Việt kèm tiếng Trung.
 
-## Kết quả tạm: so mẫu và YOLO
+## Kết quả trên tập test
 
-Đo ngày 01/01/2027 trên 200 ảnh val, chạy bằng CPU, ngưỡng tin cậy của YOLO là 0,25. Tập test chưa đụng tới.
+1.606 ảnh tốt và 156 ảnh lỗi, chỉ chấm một lần sau khi đã chốt model và ngưỡng trên tập val. Đo ngày 02/01/2027, chạy bằng CPU.
 
-| Số đo | B1 so mẫu | YOLO chỉ xem ảnh kiểm tra (`v2-goc`) | YOLO xem thêm ảnh mẫu (`v2-mau`) |
+| Số đo | B1 so với bảng tốt | YOLO26 nano (`v2-960`) | Dùng cả hai |
 |---|---|---|---|
-| Precision, recall theo cách chấm của dự án | chưa đo | chưa đo | chưa đo |
-| mAP50 (bộ đo của Ultralytics) | không có | 0,882 | 0,953 |
-| Nhãn không được khung nào chạm | 44 / 1185 | 50 / 1185 | 13 / 1185 |
-| Khung không chạm nhãn nào | 133 / 1380 | 146 / 1371 | 10 / 1256 |
-| Ảnh ĐẠT giả lập bị báo lỗi | 0 / 200 | 100 / 200 | 0 / 200 |
-| Thời gian mỗi ảnh, trung vị | 7,3 ms | 25,5 ms | 27,0 ms |
+| Ảnh lỗi bắt được | 122 / 156 | 126 / 156 | 141 / 156 |
+| Ảnh tốt bị báo nhầm | 80 / 1606 | 9 / 1606 | 89 / 1606 |
+| Tấm 8 mạch tốt bị giữ lại (tính từ số trên) | 32,8% | 5,0% | 36,7% |
+| Precision, khớp khi IoU > 0,33 | 28,9% | 82,9% | 30,9% |
+| Recall | 36,1% | 53,8% | 58,7% |
+| Thời gian mỗi ảnh, trung vị | 47 ms | 35 ms | 78 ms |
 
-Đọc bảng này cần nhớ:
+- YOLO báo nhầm ít hơn B1 khoảng 9 lần và bắt được gần bằng số ảnh lỗi.
+- YOLO vẫn cho qua 30 trên 156 ảnh lỗi, nên **chưa thay được người kiểm tra**. Nó sót 54 trên 64 chỗ lỗi nhỏ hơn 20 pixel.
+- B1 không cần ảnh lỗi để học, và bắt được vật lạ, linh kiện hỏng tốt hơn YOLO.
+- Khi ảnh bị nhiễu nặng, YOLO không báo gì cả. Trạm hiện chưa phát hiện được tình huống này nếu chỉ dùng YOLO.
 
-- "Chạm" là giao nhau ít nhất 1 pixel, dễ hơn nhiều so với chấm bằng IoU, nên không thay được precision và recall.
-- Epoch tốt nhất của YOLO được chọn trên chính tập val này, nên số của YOLO hơi lạc quan. Mỗi bản mới train một lần.
-- Ảnh ĐẠT là ảnh mẫu được làm lệch và nhiễu nhẹ bằng máy tính, nên B1 và `v2-mau` có lợi thế. Không suy ra tỷ lệ báo nhầm ngoài thực tế.
-- B1 và `v2-mau` cần ảnh mẫu đúng loại bảng. `v2-goc` thì không.
-- B1 chỉ dịch cả ảnh mẫu theo một hướng, nên ảnh méo nhẹ làm mép đường mạch bị báo nhầm. Ví dụ: [b1_4_anh_kho.png](reports/step1/b1_4_anh_kho.png).
-
-Một bảng có 24 ảnh, nên báo nhầm hiếm ở từng ảnh vẫn có thể chặn cả bảng tốt. Đo theo cả bảng, 240 bảng tốt và 60 bảng lỗi giả lập:
-
-| Cách kiểm tra | Bảng tốt bị báo lỗi | Bảng lỗi bắt được |
-|---|---|---|
-| B1 | 0 / 240 | 60 / 60 |
-| `v2-mau`, ngưỡng 0,25 | 2 / 240 | 60 / 60 |
-| `v2-mau`, ngưỡng 0,40 | 0 / 240 | 60 / 60 |
-
-Cột cuối là bài dễ: mỗi ảnh lỗi của DeepPCB có khoảng 7 lỗi, chỉ cần thấy một. Số bảng tốt bị báo cũng chưa đủ nhiều để nói cách nào báo nhầm ít hơn.
-Trạm vẫn mặc định dùng B1. Cách đo, kết quả khi đèn yếu, ảnh lệch, ảnh nhiễu: [docs/improvement.md](docs/improvement.md).
-
-Số gốc của từng lần đo nằm trong `reports/step2/<tên model>/`. Cấu hình B1 được chọn trên 100 ảnh train, xem `reports/step1/`.
-Phân tích cả 6 lần train: [docs/experiments.md](docs/experiments.md) (có lời giải bài xếp 20 ảnh sai, nên làm bài xong rồi hãy đọc).
-
-![So hai cách kiểm tra trên trang Model, 100 ảnh val không chạy qua trạm](docs/images/model.png)
+Chi tiết theo loại lỗi, cách chọn ngưỡng, phân tích ảnh sai và khi trạm gặp sự cố: [docs/results.md](docs/results.md).
 
 ## Kết quả trợ lý hỏi đáp
 
-Chấm bằng 28 câu để riêng, không dùng khi chỉnh máy.
+Chấm bằng 28 câu để riêng, không dùng khi chỉnh máy. Chỉ tìm trong sổ tay, chưa bật LLM.
 
-| Số đo | Chỉ tìm trong sổ tay | Có LLM nội bộ Qwen3.5 4B |
-|---|---|---|
-| Câu có trong sổ tay: dẫn đúng mục | 15 / 17 | 14 / 17 |
-| Câu bẫy không có trong sổ tay: nói không biết | 8 / 11 | 11 / 11 |
+| Số đo | Kết quả |
+|---|---|
+| Câu có trong sổ tay: dẫn đúng mục | 13 / 17 |
+| Câu bẫy không có trong sổ tay: nói không biết | 10 / 11 |
 
-Đọc lại 28 câu LLM đã viết trên cả hai bộ câu hỏi thì có 2 câu sai nghĩa, một câu nói ngược sổ tay. Vì vậy màn hình luôn hiện đoạn gốc để đối chiếu.
-Câu hỏi và sổ tay do cùng một người soạn, nên điểm thật có thể thấp hơn. Chi tiết: [docs/assistant.md](docs/assistant.md).
+Có thể bật LLM nội bộ (Ollama) để viết câu trả lời, phần này chưa đo lại với sổ tay mới. Câu hỏi và sổ tay do cùng một người soạn,
+nên điểm thật có thể thấp hơn. Chi tiết: [docs/assistant.md](docs/assistant.md).
 
 ## Còn thiếu
 
 | Việc | Đang ở đâu |
 |---|---|
-| Quy tắc ĐẠT / LỖI / CẦN KIỂM TRA (`decision.py`) | có đề bài và test, chưa viết; trạm hiện "Chưa có quyết định" |
-| Đổi nhãn sang YOLO (`yolo_format.py`) | có đề bài và test, chưa viết; các bản YOLO ở trên train bằng hàm tạm ngoài repo |
-| Precision, recall (`metrics.py`) | có đề bài và test, chưa viết |
-| Chọn ngưỡng, chấm lần cuối trên tập test | chờ `metrics.py` |
-| Xếp nguyên nhân 20 ảnh YOLO làm sai | đã lọc và vẽ ảnh, chưa xếp |
-| Gán nhãn 20 ảnh, viết mô tả 6 loại lỗi | trang đã sẵn, chưa làm |
+| Lỗi thiếu thiếc, hàn nguội, dựng đứng, lệch vị trí | bộ ảnh không có, cần tìm thêm dữ liệu |
+| Phát hiện ảnh nhiễu trước khi đưa cho YOLO | chưa làm |
+| Bắt lỗi nhỏ hơn 20 pixel | đã thử ảnh to hơn, gần như không giúp; chưa thử cắt ảnh sát mạch |
 | Train lại từ ảnh QC xác nhận | phần mềm đã sẵn, chưa train vòng nào |
+| Gán nhãn 20 ảnh để đo độ khớp giữa hai người | trang đã sẵn, chưa làm |
 | 6 phiếu việc tập tìm nguyên nhân sự cố | có dữ liệu và đề bài, chưa làm |
-| Train bằng card đồ họa, LLM trên card đồ họa | chưa chạy, mọi số ở trên đo bằng CPU |
-
-Ba hàm đầu là bài tự viết. `pytest tests/exercises` báo lỗi cho đến khi viết xong; `pytest` không chạy nhóm này.
+| Chạy bằng card đồ họa, LLM với sổ tay mới | chưa đo |
 
 ## Chạy thử (Windows PowerShell)
 
@@ -113,8 +92,10 @@ cd mini-aoi-station
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-python scripts/download_data.py            # tải DeepPCB về data/
-python scripts/seed_station.py --hours 4   # tạo sẵn 120 bảng để trang Thống kê có số, bỏ qua cũng được
+python scripts/download_visa.py            # tải 1,9 GB, giữ lại phần mạch điện
+python scripts/prepare_visa.py             # xuất nhãn, khoảng 3 phút
+python scripts/tune_golden.py              # B1 học 300 ảnh tốt mỗi loại mạch, khoảng 2 phút
+python scripts/seed_station.py --hours 4   # tạo sẵn 120 tấm để trang Thống kê có số, bỏ qua cũng được
 uvicorn app.main:create_app --factory --app-dir backend
 ```
 
@@ -133,21 +114,19 @@ Có Docker thì sau khi tải dữ liệu, chạy `docker compose up --build` r�
 Trạm dùng B1 khi mới cài. Repo không kèm trọng số YOLO: train theo [docs/training.md](docs/training.md), file `.pt` nằm trong `models/`
 sẽ tự hiện ở trang Model. Muốn LLM viết câu trả lời thì chép `.env.example` thành `.env` và làm theo [docs/assistant.md](docs/assistant.md).
 
-### Đo lại B1 và chạy kiểm thử
+### Đo lại và chạy kiểm thử
 
 ```powershell
-python scripts/check_dataset.py   # đếm ảnh, kiểm tra nhãn
-python scripts/show_samples.py    # vẽ 12 ảnh mẫu đủ 6 loại lỗi
-python scripts/tune_b1.py         # dò cấu hình B1 trên 100 ảnh train
-python scripts/run_b1.py          # đo nhanh B1 trên 50 ảnh val
-pytest                            # kiểm thử phần đã xong
+python scripts/run_golden.py                          # đo B1 trên val
+python scripts/prepare_yolo.py                        # xuất nhãn YOLO
+python scripts/train_yolo.py --name v1                # train, xem docs/training.md
+python scripts/compare_methods.py --name v1 --conf 0.25   # so hai cách
+pytest                                                # kiểm thử
 ```
-
-Các script này ghi đè file trong `reports/step1/`. Thời gian đo phụ thuộc máy nên sẽ khác số ở trên.
 
 ## Màn hình khác
 
-![QC xác nhận: ảnh chụp bên trái, ảnh mẫu bên phải](docs/images/qc.png)
+![QC xác nhận: ảnh chụp bên trái, bảng tốt cùng loại bên phải](docs/images/qc.png)
 
 ![Thống kê theo giờ và cảnh báo](docs/images/thong-ke.png)
 
@@ -155,15 +134,18 @@ Các script này ghi đè file trong `reports/step1/`. Thời gian đo phụ thu
 
 ## 6 loại lỗi (缺陷类型)
 
-| DeepPCB | Tiếng Việt | 中文 |
-|---|---|---|
-| open | đứt mạch | 开路 |
-| short | chập mạch | 短路 |
-| mousebite | chuột cắn | 鼠咬 |
-| spur | gai đồng | 毛刺 |
-| copper | đồng thừa | 残铜 |
-| pin-hole | lỗ kim | 针孔 |
+![Ví dụ sáu loại lỗi](docs/images/assembly-defects.jpg)
 
+| Tên trong code | Tiếng Việt | 中文 |
+|---|---|---|
+| missing | thiếu linh kiện | 漏件 |
+| solder | thiếc thừa, dính chân | 多锡/连锡 |
+| bent | cong chân, bẻ lệch | 脚歪 |
+| scratch | xước | 刮伤 |
+| extra | vật lạ | 异物 |
+| damage | linh kiện hỏng | 损件 |
+
+Bộ ảnh **không có** thiếu thiếc, hàn nguội, linh kiện dựng đứng hay lệch vị trí, nên trạm không nhận ra các lỗi này.
 Phiên âm, mô tả và nguồn tra cứu: [docs/defect-glossary.md](docs/defect-glossary.md).
 
 ## Cấu trúc và tài liệu
@@ -184,6 +166,9 @@ models/       trọng số model, không đưa lên GitHub
 | Muốn biết | Đọc |
 |---|---|
 | Một bảng đi qua hệ thống thế nào | [docs/station.md](docs/station.md) |
+| Bộ ảnh, cách chia tập | [docs/dataset.md](docs/dataset.md) |
+| B1 so với bảng tốt thế nào | [docs/b1.md](docs/b1.md) |
+| Kết quả so B1 và YOLO | [docs/results.md](docs/results.md) |
 | Cảnh báo, so model, train lại | [docs/improvement.md](docs/improvement.md) |
 | Train YOLO | [docs/training.md](docs/training.md) |
 | Gán nhãn, xuất COCO và YOLO | [docs/labeling.md](docs/labeling.md) |
@@ -193,10 +178,12 @@ models/       trọng số model, không đưa lên GitHub
 
 ## Dữ liệu và giấy phép
 
-[DeepPCB](https://github.com/tangsanli5201/DeepPCB): 1.500 cặp ảnh 640x640, 10.013 khung lỗi, 6 loại.
-File LICENSE của bộ dữ liệu ghi MIT, nhưng README của họ ghi chỉ dùng cho mục đích nghiên cứu. Các ảnh bảng mạch trong repo này lấy từ bộ dữ liệu đó.
-
-Chia dữ liệu: 800 ảnh train, 200 ảnh val, 500 ảnh test để chấm lần cuối. Train và val không chung nhóm bảng mạch,
-để điểm val không cao giả. Tập test theo cách chia gốc của DeepPCB, trong đó 7 trên 11 nhóm bảng cũng có trong train hoặc val.
+[VisA](https://github.com/amazon-science/spot-diff) (Zou và cộng sự, 2022), giấy phép CC BY 4.0. Dự án dùng 4 loại mạch: 4.016 ảnh tốt và 400 ảnh lỗi.
+Ảnh mạch trong repo này lấy từ bộ dữ liệu đó, có vẽ thêm khung. Lỗi được người làm bộ ảnh tạo bằng tay, không phải lỗi phát sinh trong xưởng.
 
 Ultralytics, dùng để train và chạy YOLO, theo giấy phép AGPL-3.0.
+
+## Giai đoạn 1: bảng mạch trần
+
+Bản đầu của dự án kiểm tra đường mạch trên bảng trần (bộ ảnh DeepPCB) bằng so ảnh mẫu và YOLO.
+Code và kết quả của bản đó: [commit e35caa6](https://github.com/dinhxuanquyen/mini-aoi-station/tree/e35caa6).
