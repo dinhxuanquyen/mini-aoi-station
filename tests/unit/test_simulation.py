@@ -1,18 +1,17 @@
+from dataclasses import replace
 from datetime import datetime
 
 import numpy as np
 import pytest
 
-from aoi.data.dataset import read_gray
-from aoi.data.split import load_train_val
+from aoi.data.dataset import read_image
 from aoi.simulation.board_maker import BoardPlan, make_board
-from aoi.simulation.good_board import count_parts, make_good_board
 from aoi.simulation.incidents import Incident, apply_to_image, shift_of
 
 
 @pytest.fixture
-def samples(tiny_deeppcb):
-    return load_train_val(tiny_deeppcb)[0]
+def samples(tiny_visa):
+    return tiny_visa.labeled("line")
 
 
 def test_board_has_every_cell_once(samples):
@@ -30,7 +29,20 @@ def test_defect_rate_controls_boards(samples):
 
 def test_same_seed_gives_same_board(samples):
     first, second = (make_board(samples, BoardPlan(2, 3), np.random.default_rng(7)) for _ in range(2))
-    assert all(np.array_equal(a.image, b.image) for a, b in zip(first, second, strict=True))
+    assert first == second
+
+
+def test_defect_cells_hold_defect_photos_and_the_board_has_one_type(samples):
+    other = [replace(i, board="pcb2") for i in samples]
+    for seed in range(10):
+        tiles = make_board(samples + other, BoardPlan(2, 3, 0.5), np.random.default_rng(seed))
+        assert len({t.source.board for t in tiles}) == 1
+        assert all(t.has_defect != t.source.is_good for t in tiles)
+
+
+def test_board_needs_good_and_bad_photos(samples):
+    with pytest.raises(ValueError):
+        make_board([i for i in samples if i.is_good], BoardPlan(), np.random.default_rng(0))
 
 
 @pytest.mark.parametrize(("hour", "shift"), [(5, "night"), (6, "day"), (17, "day"), (18, "night"), (0, "night")])
@@ -47,15 +59,16 @@ def test_incident_only_hits_its_station_shift_and_time():
     assert not incident.hits_board("ST-03", datetime(2027, 1, 4, 18, 30))
 
 
-def test_dark_fades_towards_one_corner(samples):
-    image = np.full((100, 100), 255, np.uint8)
+@pytest.mark.parametrize("shape", [(100, 100), (100, 100, 3)])
+def test_dark_fades_towards_one_corner(shape):
+    image = np.full(shape, 255, np.uint8)
     dark = apply_to_image(image, Incident("x", "dark", level=0.5), np.random.default_rng(1))
-    assert dark[0, 0] == 255 and dark[-1, -1] == pytest.approx(127, abs=1)
+    assert np.all(dark[0, 0] == 255) and dark[-1, -1] == pytest.approx(127, abs=1)
 
 
 @pytest.mark.parametrize("kind", ["shift", "noise"])
 def test_image_incidents_keep_size(samples, kind):
-    image = read_gray(samples[0].test_path)
+    image = read_image(samples[0].path)
     changed = apply_to_image(image, Incident("x", kind, level=6), np.random.default_rng(1))
     assert changed.shape == image.shape and changed.dtype == np.uint8 and not np.array_equal(changed, image)
 
@@ -63,15 +76,3 @@ def test_image_incidents_keep_size(samples, kind):
 def test_rejects_unknown_kind():
     with pytest.raises(ValueError):
         Incident("x", "fire")
-
-
-def test_good_board_never_breaks_or_joins_traces():
-    template = np.full((120, 120), 255, np.uint8)
-    template[20:22, 10:110] = 0  # đường mạch chỉ rộng 2 pixel
-    template[60:80, 10:110] = 0
-    template[82:100, 10:110] = 0  # cách đường trên một khe 2 pixel
-    template[110:113, 50:53] = 0  # chấm nhỏ
-    for seed in range(30):
-        good = make_good_board(template, np.random.default_rng(seed))
-        assert count_parts(good) == count_parts(template)
-        assert np.count_nonzero(good != template) > 0

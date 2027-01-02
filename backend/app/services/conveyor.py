@@ -4,11 +4,11 @@ import logging
 import threading
 from datetime import datetime, timedelta
 from pathlib import Path
+from shutil import copyfile
 
 import numpy as np
 
-from aoi.data.dataset import write_image
-from aoi.data.split import board_group, load_train_val
+from aoi.data.dataset import LabeledImage, read_image, write_image
 from aoi.inspection.decision import Thresholds
 from aoi.simulation.board_maker import Tile, make_board
 from aoi.simulation.incidents import IMAGE_KINDS, Incident, apply_to_image, shift_of
@@ -25,13 +25,19 @@ class NotReadyError(Exception):
     """Thiếu thứ gì đó để chạy trạm, kèm cách khắc phục."""
 
 
+def labeled_images(config: Settings, part: str) -> list[LabeledImage]:
+    if not config.data.exists():
+        raise NotReadyError("Chưa có bộ ảnh VisA. Chạy python scripts/download_visa.py trước")
+    return config.data.labeled(part)
+
+
 class Conveyor:
     def __init__(self, config: Settings, database: Database, registry: ModelRegistry):
         self.config = config
         self.database = database
         self.registry = registry
         self.error: str | None = None
-        self._samples = None
+        self._images: list[LabeledImage] | None = None
         self._step_lock = threading.Lock()  # hai bảng vào cùng lúc sẽ trùng số seri
         self._running = threading.Event()
         self._closed = threading.Event()
@@ -74,13 +80,11 @@ class Conveyor:
 
     # ---- một bảng ----
 
-    def samples(self) -> list:
-        if self._samples is None:
-            if not (self.config.data_root / "PCBData").exists():
-                raise NotReadyError("Chưa có dữ liệu DeepPCB. Chạy python scripts/download_data.py trước")
-            _, val = load_train_val(self.config.data_root)
-            self._samples = [s for s in val if board_group(s) in self.config.line.production_groups]
-        return self._samples
+    def images(self) -> list[LabeledImage]:
+        """Ảnh đóng vai hàng sản xuất."""
+        if self._images is None:
+            self._images = labeled_images(self.config, "line")
+        return self._images
 
     def step(self, incidents: list[Incident] | None = None) -> int:
         """Đưa một bảng qua trạm, trả về id của bảng. Không truyền incidents thì dùng các sự cố đang bật."""
@@ -88,7 +92,7 @@ class Conveyor:
             return self._step(incidents)
 
     def _step(self, incidents: list[Incident] | None) -> int:
-        line, plan = self.config.line, self.config.board
+        line, plan, images = self.config.line, self.config.board, self.images()
         with self.database.connect() as db:
             last = boards.last_board(db)
             model = models.active(db)
@@ -110,11 +114,11 @@ class Conveyor:
         rng = np.random.default_rng([line.seed, number])
         active = [i for i in incidents if i.hits_board(station, when)]
         factor = float(np.prod([i.level for i in active if i.kind == "more_defects"]))
-        tiles = make_board(self.samples(), plan, rng, factor)
+        tiles = make_board(images, plan, rng, factor)
 
         shots = [shot for tile in tiles if (shot := self._shoot(tile, serial, active, rng))]
         results = [
-            (shot, inspect_image(inspector, self.config.station_dir / shot["file"], self._template_path(shot)))
+            (shot, inspect_image(inspector, self.config.station_dir / shot["file"], shot["board_type"]))
             for shot in shots
         ]
         with self.database.connect() as db:
@@ -135,32 +139,30 @@ class Conveyor:
             refresh_board(db, board_id)
         return board_id
 
-    def _template_path(self, shot: dict) -> Path | None:
-        return self.config.data_root / shot["template"] if shot["template"] else None
-
     def _shoot(self, tile: Tile, serial: str, incidents: list[Incident], rng: np.random.Generator) -> dict | None:
-        """Giả lập máy scan: áp sự cố, ghi file. Trả về None nếu ảnh bị rớt."""
+        """Giả lập máy chụp: áp sự cố, ghi file. Trả về None nếu ảnh bị rớt."""
         hits = [i for i in incidents if i.hits_cell(tile.row, tile.col, rng)]
         kinds = {i.kind for i in hits}
         if "missing_image" in kinds:
             return None
-        image = tile.image
-        for incident in hits:
-            if incident.kind in IMAGE_KINDS:
-                image = apply_to_image(image, incident, rng)
-        file = Path("images") / serial / f"{tile.row}-{tile.col}.png"
+        file = Path("images") / serial / f"{tile.row}-{tile.col}.jpg"
         path = self.config.station_dir / file
-        write_image(path, image)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        damages = [i for i in hits if i.kind in IMAGE_KINDS]
+        if damages:
+            image = read_image(tile.source.path)
+            for incident in damages:
+                image = apply_to_image(image, incident, rng)
+            write_image(path, image)
+        else:
+            copyfile(tile.source.path, path)  # chép nguyên file, không nén lại lần nữa
         if "corrupt_image" in kinds:
             path.write_bytes(path.read_bytes()[:16])  # file bị cắt ngang khi đang ghi
-        template = None
-        if "missing_template" not in kinds:
-            template = tile.template_path.relative_to(self.config.data_root).as_posix()
         return {
             "row": tile.row,
             "col": tile.col,
             "file": file.as_posix(),
-            "template": template,
-            "source_name": tile.source_name,
+            "board_type": None if "missing_board_type" in kinds else tile.source.board,
+            "source_name": tile.source.name,
             "sim_has_defect": int(tile.has_defect),
         }

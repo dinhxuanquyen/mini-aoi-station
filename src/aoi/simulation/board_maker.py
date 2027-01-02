@@ -1,24 +1,23 @@
-"""Ghép bảng mạch giả lập từ các ảnh DeepPCB cùng nhóm.
+"""Ghép tấm mạch giả lập từ các ảnh VisA.
 
-DeepPCB không cho biết ảnh nào thuộc cùng một tấm, nên bảng ở đây KHÔNG phải bảng thật:
-phần lớn ô là ảnh mẫu được làm lệch và nhiễu nhẹ (coi là tốt), xen vài ô là ảnh có lỗi thật của DeepPCB.
+Nhà máy làm nhiều mạch nhỏ trên một tấm rồi mới cắt rời. VisA chỉ có ảnh từng mạch nhỏ, nên tấm ở đây KHÔNG phải
+tấm thật: các ô là ảnh chụp thật của những mạch khác nhau cùng loại, xen vài mạch có lỗi thật.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
-from aoi.data.dataset import Sample, read_gray
-from aoi.simulation.good_board import make_good_board
+from aoi.data.dataset import LabeledImage
 
 
 @dataclass(frozen=True)
 class BoardPlan:
-    rows: int = 4
-    cols: int = 6
-    defect_board_rate: float = 0.15  # tỷ lệ bảng có lỗi, số tự đặt
-    max_defect_tiles: int = 3  # bảng lỗi có từ 1 đến chừng này ô lỗi
+    rows: int = 2
+    cols: int = 4
+    defect_board_rate: float = 0.15  # tỷ lệ tấm có lỗi, số tự đặt
+    max_defect_tiles: int = 2  # tấm lỗi có từ 1 đến chừng này mạch lỗi
 
     @property
     def tile_count(self) -> int:
@@ -29,28 +28,35 @@ class BoardPlan:
 class Tile:
     row: int
     col: int
-    image: np.ndarray
-    template_path: Path
-    source_name: str  # ảnh DeepPCB gốc, để truy lại và để không lẫn vào tập test
+    source: LabeledImage
     has_defect: bool  # sự thật của phần giả lập, máy kiểm tra không được đọc
 
 
 def make_board(
-    samples: list[Sample], plan: BoardPlan, rng: np.random.Generator, defect_factor: float = 1.0
+    images: list[LabeledImage], plan: BoardPlan, rng: np.random.Generator, defect_factor: float = 1.0
 ) -> list[Tile]:
-    """Ghép một bảng. defect_factor > 1 giả lập công đoạn trước làm ra nhiều bảng lỗi hơn."""
-    if not samples:
-        raise ValueError("Không có ảnh nào để ghép bảng")
+    """Ghép một tấm chỉ gồm một loại mạch. defect_factor > 1 giả lập công đoạn trước làm ra nhiều tấm lỗi hơn."""
+    good, bad = defaultdict(list), defaultdict(list)
+    for image in images:
+        (good if image.is_good else bad)[image.board].append(image)
+    boards = sorted(good.keys() & bad.keys())
+    if not boards:
+        raise ValueError("Cần cả ảnh tốt và ảnh lỗi của ít nhất một loại mạch")
+    board = boards[rng.integers(len(boards))]
+
     defect_cells: set[int] = set()
     if rng.random() < plan.defect_board_rate * defect_factor:
         count = rng.integers(1, min(plan.max_defect_tiles, plan.tile_count) + 1)
         defect_cells = set(rng.choice(plan.tile_count, size=count, replace=False).tolist())
 
-    picks = rng.choice(len(samples), size=plan.tile_count, replace=len(samples) < plan.tile_count)
-    tiles = []
-    for cell, pick in enumerate(picks):
-        sample = samples[pick]
-        bad = cell in defect_cells
-        image = read_gray(sample.test_path) if bad else make_good_board(read_gray(sample.template_path), rng)
-        tiles.append(Tile(*divmod(cell, plan.cols), image, sample.template_path, sample.name, bad))
-    return tiles
+    good_picks = pick(good[board], plan.tile_count, rng)
+    bad_picks = pick(bad[board], plan.tile_count, rng)
+    return [
+        Tile(*divmod(cell, plan.cols), (bad_picks if cell in defect_cells else good_picks)[cell], cell in defect_cells)
+        for cell in range(plan.tile_count)
+    ]
+
+
+def pick(images: list[LabeledImage], count: int, rng: np.random.Generator) -> list[LabeledImage]:
+    """Chọn ngẫu nhiên, chỉ lặp lại khi không đủ ảnh."""
+    return [images[i] for i in rng.choice(len(images), size=count, replace=len(images) < count)]

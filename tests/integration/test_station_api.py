@@ -3,6 +3,7 @@ import time
 import pytest
 
 from aoi.inspection.decision import Verdict
+from aoi.simulation.incidents import Incident
 
 
 def enable(client, *incidents):
@@ -23,15 +24,22 @@ def certain_incidents(services):
         object.__setattr__(named.incident, "stations", ())
 
 
-def test_station_runs_without_decision_rules(client, no_rules):
+def test_station_runs_when_decision_rules_crash(client, broken_rules):
     board = step(client)
-    assert board["received_images"] == board["expected_images"] == 6
+    assert board["received_images"] == board["expected_images"] == 4
     assert board["box_count"] >= 1  # máy vẫn tìm ra lỗi
     assert board["machine_verdict"] is None and board["final_verdict"] is None
     assert "decide_image" in board["verdict_note"]
     state = client.get("/api/station").json()
     assert all(state["rules"].values())
     assert state["undecided_boards"] == 1
+
+
+def test_real_rules_follow_the_worst_image(client):
+    board = step(client)
+    assert sorted(i["verdict"] for i in board["images"]) == ["FAIL", "PASS", "PASS", "PASS"]
+    assert board["final_verdict"] == "FAIL" and board["verdict_note"] is None
+    assert not any(client.get("/api/station").json()["rules"].values())
 
 
 def test_rule_with_bug_is_never_a_pass(client, fixed_rules, monkeypatch):
@@ -79,7 +87,7 @@ def test_rejects_thresholds_in_wrong_order(client):
     assert client.put("/api/station/thresholds", json={"review_from": 0.9, "fail_from": 0.4}).status_code == 422
 
 
-@pytest.mark.parametrize(("incident", "problem"), [("corrupt-tile", "bad_image"), ("no-template", "no_template")])
+@pytest.mark.parametrize(("incident", "problem"), [("corrupt-tile", "bad_image"), ("no-board-type", "no_board_type")])
 def test_unreadable_images_go_to_review(client, certain_incidents, fixed_rules, incident, problem):
     fixed_rules.answers["decide_image"] = Verdict.PASS
     enable(client, incident)
@@ -89,14 +97,23 @@ def test_unreadable_images_go_to_review(client, certain_incidents, fixed_rules, 
     assert fixed_rules.calls["decide_image"] == []
 
 
+def test_photo_that_cannot_be_aligned_goes_to_review(client, services, fixed_rules):
+    fixed_rules.answers["decide_image"] = Verdict.PASS
+    dark = Incident("x", "dark", level=1.0)
+    blank = [dark] * 8  # tối dần nhiều lần đến khi không còn thấy gì
+    board_id = services.conveyor.step(blank + [Incident("y", "shift", level=2000)])
+    images = client.get(f"/api/boards/{board_id}").json()["images"]
+    assert {(i["problem"], i["verdict"]) for i in images} == {("not_aligned", "REVIEW")}
+
+
 def test_missing_images_are_reported_to_the_board_rule(client, certain_incidents, fixed_rules):
     enable(client, "missing-tile")
     board = step(client)
-    assert (board["received_images"], board["expected_images"]) == (0, 6)
-    assert fixed_rules.calls["decide_board"][0] == ([], 6)
+    assert (board["received_images"], board["expected_images"]) == (0, 4)
+    assert fixed_rules.calls["decide_board"][0] == ([], 4)
 
 
-def test_fill_decisions_only_touches_empty_ones(client, no_rules, request):
+def test_fill_decisions_only_touches_empty_ones(client, broken_rules, request):
     undecided = step(client)
     rules = request.getfixturevalue("fixed_rules")
     rules.answers.update(decide_image=Verdict.PASS, decide_board=Verdict.PASS)
@@ -109,8 +126,8 @@ def test_fill_decisions_only_touches_empty_ones(client, no_rules, request):
 
 def test_pictures_are_served_but_simulation_truth_is_not(client):
     image = step(client)["images"][0]
-    assert client.get(f"/api/images/{image['id']}/picture").headers["content-type"] == "image/png"
-    assert client.get(f"/api/images/{image['id']}/template").status_code == 200
+    assert client.get(f"/api/images/{image['id']}/picture").headers["content-type"] == "image/jpeg"
+    assert client.get(f"/api/images/{image['id']}/reference").headers["content-type"] == "image/jpeg"
     assert "sim_has_defect" not in client.get(f"/api/images/{image['id']}").json()
 
 
@@ -124,4 +141,10 @@ def test_missing_dataset_is_explained(station_settings, tmp_path):
     with TestClient(create_app(replace(station_settings, data_root=tmp_path / "trong"))) as client:
         response = client.post("/api/station/step")
     assert response.status_code == 503
-    assert "download_data.py" in response.json()["detail"]
+    assert "download_visa.py" in response.json()["detail"]
+
+
+def test_missing_golden_files_are_explained(client, services):
+    (services.settings.golden_dir / "pcb1.npz").unlink()
+    response = client.post("/api/station/step")
+    assert response.status_code == 409 and "tune_golden.py" in response.json()["detail"]

@@ -17,7 +17,7 @@ import torch
 import ultralytics
 from ultralytics.utils import YAML
 
-from _common import MODEL_DIR, ROOT, STEP2_DIR, YOLO_ROOT
+from _common import B2_DIR, MODEL_DIR, ROOT, YOLO_ROOT
 
 CONFIG = ROOT / "configs" / "train_yolo.yaml"
 
@@ -30,6 +30,7 @@ def parse_args():
     )
     parser.add_argument("--config", type=Path, default=CONFIG, help="file cấu hình khác, khi thử nghiệm")
     parser.add_argument("--epochs", type=int, help="thay số epoch trong file cấu hình, ví dụ khi chỉ có CPU")
+    parser.add_argument("--imgsz", type=int, help="thay kích thước ảnh trong file cấu hình, ví dụ 960")
     parser.add_argument("--resume", action="store_true", help="train tiếp lần --name đang dở (máy tắt giữa chừng)")
     parser.add_argument("--smoke", action="store_true", help="chạy thử nhanh, kết quả không dùng để đánh giá")
     parser.add_argument("--cpu", action="store_true", help="chấp nhận train bằng CPU, rất chậm")
@@ -52,6 +53,8 @@ def main() -> None:
     config = YAML.load(args.config)
     if args.epochs:
         config["epochs"] = args.epochs
+    if args.imgsz:
+        config["imgsz"] = args.imgsz
     if args.smoke:
         config |= {"epochs": 2, "fraction": 0.05}
     device = 0 if torch.cuda.is_available() else "cpu"
@@ -75,7 +78,7 @@ def main() -> None:
         print(f"Chạy thử xong sau {minutes:.1f} phút. Số đo lần này không có ý nghĩa.")
         return
 
-    report = STEP2_DIR / name
+    report = B2_DIR / name
     report.mkdir(parents=True, exist_ok=True)
     # Đường học: loss và mAP theo từng epoch. Ảnh là .svg hoặc .png tùy phiên bản Ultralytics.
     for file in run_dir.glob("results.*"):

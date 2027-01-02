@@ -10,21 +10,21 @@ import itertools
 import random
 import statistics
 from dataclasses import replace
-from multiprocessing import Pool
+from multiprocessing import get_context
 
 import cv2
 
-from _common import ASSEMBLY_DIR, GOLDEN_DIR, VISA_BOARDS, VISA_ROOT, VISA_SPLIT
-from aoi.data.visa import BOARDS, load_boxes, load_photos, read_color
-from aoi.data.visa_split import load_split_file, photos_in
+from _common import B1_DIR, GOLDEN_DIR, VISA_BOARDS, VISA_ROOT, visa
+from aoi.data.dataset import read_image
+from aoi.data.visa import BOARDS
 from aoi.evaluation.coverage import touches
 from aoi.inspection.alignment import BoardAligner, load_board_specs, shrink_area
 from aoi.inspection.golden_compare import (
     GoldenConfig,
     GoldenModel,
-    boxes_from,
     choose_limit,
     learn_range,
+    regions_from,
     suspicion,
 )
 
@@ -40,19 +40,18 @@ def tune_board(board):
     """Trả về (số ảnh lỗi, {cấu hình: (số ảnh báo đúng chỗ, số nhãn không chạm, số nhãn, các mức nới khung, model)})."""
     cv2.setNumThreads(1)
     spec, cfg = load_board_specs(VISA_BOARDS)[board], GoldenConfig(padding=0)
-    aligner = BoardAligner(read_color(VISA_ROOT / spec.reference))
+    aligner = BoardAligner(read_image(VISA_ROOT / spec.reference))
     area = shrink_area(spec.area)
-    train = [p for p in photos_in(load_photos(VISA_ROOT), load_split_file(VISA_SPLIT), "train") if p.board == board]
-    good = [p for p in train if p.is_good]
+    train = [i for i in visa().labeled("train") if i.board == board]
+    good = [i for i in train if i.is_good]
     random.Random(SEED).shuffle(good)
-    good = [aligner.align(read_color(VISA_ROOT / p.image)).image for p in good[: LIMIT_PHOTOS + max(GOOD_COUNTS)]]
+    good = [aligner.align(read_image(i.path)).image for i in good[: LIMIT_PHOTOS + max(GOOD_COUNTS)]]
     for_limit, for_range = good[:LIMIT_PHOTOS], good[LIMIT_PHOTOS:]
     bad = []
-    for p in train:
-        labels = load_boxes(VISA_ROOT, p)[0]
-        if labels:  # bỏ ảnh tốt và ảnh chỉ có loại lỗi không chấm
-            photo = read_color(VISA_ROOT / p.image)
-            bad.append((aligner.align(photo), (photo.shape[1], photo.shape[0]), labels))
+    for image in train:
+        if image.boxes:
+            photo = read_image(image.path)
+            bad.append((aligner.align(photo), (photo.shape[1], photo.shape[0]), image.boxes))
 
     result = {}
     for count, tolerance in GRID:
@@ -63,7 +62,7 @@ def tune_board(board):
         caught = missed = total = 0
         margins = []
         for aligned, size, labels in bad:
-            found = boxes_from(suspicion(aligned.image, model, cfg), model, aligned, cfg, size)
+            found = [f.box for f in regions_from(suspicion(aligned.image, model, cfg), model, aligned, cfg, size)]
             hits = [[f for f in found if touches(label, f)] for label in labels]
             caught += any(hits)
             missed += sum(not h for h in hits)
@@ -79,7 +78,7 @@ def tune_board(board):
 
 
 def main() -> None:
-    with Pool(4) as pool:
+    with get_context("spawn").Pool(4) as pool:
         boards = dict(zip(BOARDS, pool.map(tune_board, BOARDS), strict=True))
     rows = []
     for key in GRID:
@@ -90,9 +89,8 @@ def main() -> None:
     best = max(rows, key=lambda r: (r[2], -r[0]))
 
     total = sum(boards[b][0] for b in BOARDS)
-    folder = ASSEMBLY_DIR / "step1"
-    folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / "b1_tune.csv", "w", newline="", encoding="utf-8") as f:
+    B1_DIR.mkdir(parents=True, exist_ok=True)
+    with open(B1_DIR / "b1_tune.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(
             ["good_photos", "tolerance", "bad_photos", "caught", "labels", "missed_touch", "margin"]

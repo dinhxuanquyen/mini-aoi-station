@@ -5,7 +5,7 @@ import BoxCanvas from "./BoxCanvas.jsx";
 import "./labeling.css";
 
 const STATUS = { new: "Chưa gán", draft: "Đang làm", approved: "Đã duyệt" };
-const ZOOMS = [1, 1.5, 2, 3];
+const ZOOMS = [0.5, 1, 2, 3];
 
 export default function LabelingPage() {
   const [classes, setClasses] = useState([]);
@@ -15,7 +15,7 @@ export default function LabelingPage() {
   const [history, setHistory] = useState([]); // các bản trước đó, cho nút Hoàn tác
   const [selected, setSelected] = useState(null);
   const [classId, setClassId] = useState(1);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.5);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -210,7 +210,7 @@ export default function LabelingPage() {
               <figcaption>Ảnh kiểm tra: kéo chuột để vẽ khung</figcaption>
               <div ref={left} className="lb-scroll" onScroll={() => syncScroll(left, right)}>
                 <BoxCanvas
-                  src={imageUrl(doc.name, "test")}
+                  src={imageUrl(doc.name, "photo")}
                   size={doc}
                   zoom={zoom}
                   boxes={boxes}
@@ -225,14 +225,14 @@ export default function LabelingPage() {
               </div>
             </figure>
             <figure>
-              <figcaption>Ảnh mẫu chuẩn</figcaption>
+              <figcaption>Bảng tốt cùng loại</figcaption>
               <div ref={right} className="lb-scroll" onScroll={() => syncScroll(right, left)}>
                 <img
-                  className="lb-template"
-                  src={imageUrl(doc.name, "template")}
+                  className="lb-reference"
+                  src={imageUrl(doc.name, "reference")}
                   width={doc.width * zoom}
                   height={doc.height * zoom}
-                  alt={`Ảnh mẫu của ${doc.name}`}
+                  alt={`Bảng tốt cùng loại với ${doc.name}`}
                 />
               </div>
             </figure>
@@ -262,8 +262,8 @@ export default function LabelingPage() {
         </div>
         {current && (
           <section className="lb-guide">
-            <img src={exampleUrl(current.id)} alt={`Ví dụ ${current.vi}: trên là mẫu, dưới là ảnh lỗi`} />
-            <p className="lb-hint">Hàng trên: mẫu. Hàng dưới: có lỗi.</p>
+            <img src={exampleUrl(current.id)} alt={`Ví dụ ${current.vi}: trên là bảng tốt, dưới là bảng lỗi`} />
+            <p className="lb-hint">Hàng trên: bảng tốt. Hàng dưới: có lỗi.</p>
             <h3>Dấu hiệu nhận ra</h3>
             <p>{current.signs || "Chưa viết"}</p>
             <h3>Dễ nhầm với</h3>

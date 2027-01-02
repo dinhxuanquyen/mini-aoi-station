@@ -8,9 +8,9 @@ import "./assistant.css";
 import { groupByProcedure, markQuotes } from "./quote.js";
 
 const EXAMPLES = [
-  "Bảng bị đứt mạch có sửa được không?",
+  "Bảng thiếu linh kiện có sửa được không?",
   "Máy báo nhầm nhiều, tăng ngưỡng được không?",
-  "短路 thì làm gì ngay?",
+  "连锡 thì làm gì ngay?",
   "Nhiệt độ lò hàn đặt bao nhiêu độ?",
 ];
 

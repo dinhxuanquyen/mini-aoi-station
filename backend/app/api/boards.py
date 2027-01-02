@@ -1,9 +1,9 @@
-"""Bảng mạch, ảnh nhỏ và xác nhận của QC."""
+"""Tấm mạch, ảnh từng mạch và xác nhận của QC."""
 
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.api.deps import Services, ServicesDep
 from app.db import boards
@@ -49,7 +49,7 @@ def get_board(board_id: int, services: ServicesDep):
     with services.database.connect() as db:
         board = boards.summary(db, board_id)
         if board is None:
-            raise HTTPException(404, "Không có bảng này")
+            raise HTTPException(404, "Không có tấm này")
         images = []
         for image in boards.images_of(db, board_id):
             reviews = boards.reviews_of(db, image["id"])
@@ -103,13 +103,15 @@ def get_picture(image_id: int, services: ServicesDep):
     return send(path)
 
 
-@router.get("/images/{image_id}/template")
-def get_template(image_id: int, services: ServicesDep):
+@router.get("/images/{image_id}/reference")
+def get_reference(image_id: int, services: ServicesDep):
+    """Ảnh mạch tốt cùng loại, đã xoay cho trùng với ảnh đang xem."""
     with services.database.connect() as db:
-        template = find_image(db, image_id)["template"]
-    if template is None:
-        raise HTTPException(404, "Ảnh này không có ảnh mẫu")
-    return send(services.settings.data_root / template)
+        image = find_image(db, image_id)
+    picture = try_read(services.settings.station_dir / image["file"])
+    if image["board_type"] is None or picture is None:
+        raise HTTPException(404, "Không biết loại mạch hoặc không mở được ảnh")
+    return Response(services.references.beside(image["board_type"], picture), media_type="image/jpeg")
 
 
 def send(path) -> FileResponse:

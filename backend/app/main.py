@@ -12,6 +12,7 @@ from app.db.connection import Database
 from app.services.assistant import Assistant
 from app.services.conveyor import Conveyor, NotReadyError
 from app.services.model_registry import ModelError, ModelRegistry
+from app.services.references import ReferencePhotos
 
 # Trang mới: viết một file trong app/api có biến router, rồi thêm vào danh sách này.
 PAGES = (station, boards, stats, models, labeling, datasets, assistant)
@@ -20,10 +21,12 @@ PAGES = (station, boards, stats, models, labeling, datasets, assistant)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     database = Database(settings.db_path)
-    registry = ModelRegistry(settings.model_dir, settings.train_report_dir)
+    registry = ModelRegistry(settings)
     with database.connect() as db:
         registry.sync(db)
     conveyor = Conveyor(settings, database, registry)
+
+    references = ReferencePhotos(settings.boards_file, settings.data_root)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -31,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conveyor.close()
 
     app = FastAPI(title="Mini AOI Factory", lifespan=lifespan)
-    app.state.services = Services(settings, database, registry, conveyor, Assistant(settings))
+    app.state.services = Services(settings, database, registry, conveyor, Assistant(settings), references)
     for page in PAGES:
         app.include_router(page.router)
 

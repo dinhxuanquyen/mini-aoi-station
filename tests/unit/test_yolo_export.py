@@ -1,50 +1,51 @@
 import numpy as np
 import pytest
 
-from aoi.data.dataset import Box, Sample, write_image
-from aoi.training.yolo_export import add_clean_images, export_split, read_yolo_labels, write_data_yaml, wrong_labels
-
-FULL_IMAGE = "2 0.500000 0.500000 1.000000 1.000000"
+from aoi.data.dataset import Box, LabeledImage, write_image
+from aoi.training.yolo_export import export_split, pick_training, read_yolo_labels, write_data_yaml, wrong_labels
 
 
 @pytest.fixture
-def sample(tmp_path):
-    image, label = tmp_path / "goc" / "a_test.jpg", tmp_path / "goc" / "a.txt"
-    write_image(image, np.zeros((480, 640), np.uint8))
-    label.write_text("0 0 640 480 3\n\n", encoding="utf-8")
-    return Sample("a", image, image, label)
+def image(tmp_path):
+    path = tmp_path / "goc" / "000.JPG"
+    write_image(path, np.zeros((480, 640, 3), np.uint8))
+    return LabeledImage("a", path, "pcb1", (Box(0, 0, 640, 480, 3), Box(160, 120, 320, 240, 1)))
 
 
-def test_export_puts_image_and_label_side_by_side(sample, tmp_path):
-    calls = []
-
-    def convert(line, width, height):
-        calls.append((line, width, height))
-        return FULL_IMAGE
-
-    assert export_split([sample], tmp_path / "yolo", "train", convert) == 1
-    assert calls == [("0 0 640 480 3", 640, 480)]
+def test_export_puts_image_and_label_side_by_side(image, tmp_path):
+    assert export_split([image], tmp_path / "yolo", "train") == 2
     assert (tmp_path / "yolo/images/train/a.jpg").exists()
-    assert (tmp_path / "yolo/labels/train/a.txt").read_text(encoding="utf-8") == FULL_IMAGE + "\n"
+    assert (tmp_path / "yolo/labels/train/a.txt").read_text(encoding="utf-8").splitlines() == [
+        "2 0.500000 0.500000 1.000000 1.000000",
+        "0 0.375000 0.375000 0.250000 0.250000",
+    ]
+    assert wrong_labels([image], tmp_path / "yolo", "train") == []
 
 
-def test_export_removes_old_files(sample, tmp_path):
-    export_split([sample], tmp_path, "val", lambda *_: FULL_IMAGE)
-    export_split([], tmp_path, "val", lambda *_: FULL_IMAGE)
+def test_export_removes_old_files(image, tmp_path):
+    export_split([image], tmp_path, "val")
+    export_split([], tmp_path, "val")
     assert list((tmp_path / "images/val").iterdir()) == []
 
 
+def test_good_photo_and_hidden_class_give_empty_labels(image, tmp_path):
+    good = LabeledImage("tot", image.path, "pcb1")
+    assert export_split([image, good], tmp_path, "train", hidden_class=3) == 1
+    assert (tmp_path / "labels/train/tot.txt").read_text(encoding="utf-8") == ""
+
+
 @pytest.mark.parametrize(
-    ("converted", "wrong"),
+    "damaged",
     [
-        (FULL_IMAGE, []),
-        ("3 0.500000 0.500000 1.000000 1.000000", ["a"]),  # quên trừ 1 ở mã loại
-        ("2 0.500000 0.500000 0.750000 1.333333", ["a"]),  # chia nhầm chiều rộng với chiều cao
+        "3 0.500000 0.500000 1.000000 1.000000",  # sai loại
+        "2 0.500000 0.500000 0.750000 1.333333",  # chia nhầm chiều rộng với chiều cao
+        "",
     ],
 )
-def test_wrong_labels_are_reported(sample, tmp_path, converted, wrong):
-    export_split([sample], tmp_path, "train", lambda *_: converted)
-    assert wrong_labels([sample], tmp_path, "train") == wrong
+def test_wrong_labels_are_reported(image, tmp_path, damaged):
+    export_split([image], tmp_path, "train")
+    (tmp_path / "labels/train/a.txt").write_text(damaged, encoding="utf-8")
+    assert wrong_labels([image], tmp_path, "train") == ["a"]
 
 
 def test_read_yolo_labels(tmp_path):
@@ -55,17 +56,12 @@ def test_read_yolo_labels(tmp_path):
 
 def test_data_yaml_keeps_class_order(tmp_path):
     text = write_data_yaml(tmp_path).read_text(encoding="utf-8")
-    assert "  0: open\n" in text and "  5: pin-hole\n" in text
+    assert "  0: missing\n" in text and "  5: damage\n" in text
 
 
-def test_export_can_replace_the_image(sample, tmp_path):
-    export_split([sample], tmp_path, "train", lambda *_: FULL_IMAGE, lambda _: np.full((480, 640, 3), 7, np.uint8))
-    assert [p.name for p in (tmp_path / "images/train").iterdir()] == ["a.png"]
-
-
-def test_clean_images_have_empty_labels(sample, tmp_path):
-    export_split([sample], tmp_path, "train", lambda *_: FULL_IMAGE)
-    assert add_clean_images([sample], tmp_path, "train") == 1
-    assert (tmp_path / "images/train/a_clean.jpg").exists()
-    assert (tmp_path / "labels/train/a_clean.txt").read_text(encoding="utf-8") == ""
-    assert (tmp_path / "labels/train/a.txt").read_text(encoding="utf-8") == FULL_IMAGE + "\n"
+def test_training_keeps_every_defect_photo_and_some_good_ones(image):
+    good = [LabeledImage(f"{board}_{i}", image.path, board) for board in ("pcb1", "pcb2") for i in range(10)]
+    chosen = pick_training([image, *good], good_per_board=3, seed=1)
+    assert chosen[0] == image and len(chosen) == 7
+    assert [sum(i.board == b for i in chosen[1:]) for b in ("pcb1", "pcb2")] == [3, 3]
+    assert pick_training([image, *good], 3, 1) == chosen

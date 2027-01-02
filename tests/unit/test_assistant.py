@@ -24,11 +24,11 @@ Ghi giờ thay vào sổ máy.
 
 Dùng khăn mềm, không dùng cồn.
 """
-SHORT = """# SOP-02: Xử lý chập mạch
+SHORT = """# SOP-02: Xử lý thiếc thừa, dính chân
 
 ## Việc làm ngay
 
-Không cấp điện cho bảng chập mạch.
+Không cấp điện cho bảng có chân bị dính thiếc.
 """
 
 
@@ -81,7 +81,7 @@ def test_finds_section_with_or_without_accents(search, question):
     assert search.search(question)[0].passage.id == "SOP-01#1"
 
 
-@pytest.mark.parametrize("question", ["短路 thì làm gì", "gặp short phải làm gì"])
+@pytest.mark.parametrize("question", ["连锡 thì làm gì", "gặp solder bridge phải làm gì"])
 def test_finds_section_by_chinese_or_english_name(search, question):
     assert search.search(question)[0].passage.id == "SOP-02#1"
 

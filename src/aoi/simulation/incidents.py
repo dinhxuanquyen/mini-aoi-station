@@ -11,7 +11,7 @@ import numpy as np
 
 DAY, NIGHT = "day", "night"
 IMAGE_KINDS = ("dark", "shift", "noise")
-FILE_KINDS = ("missing_image", "corrupt_image", "missing_template")
+FILE_KINDS = ("missing_image", "corrupt_image", "missing_board_type")
 PROCESS_KINDS = ("more_defects",)
 
 
@@ -24,10 +24,10 @@ class Incident:
     level: float = 1.0  # ý nghĩa tùy loại, xem apply_to_image
     stations: tuple[str, ...] = ()
     shifts: tuple[str, ...] = ()
-    cells: tuple[tuple[int, int], ...] = ()  # (hàng, cột) của ảnh nhỏ bị ảnh hưởng
+    cells: tuple[tuple[int, int], ...] = ()  # (hàng, cột) của mạch bị ảnh hưởng
     start: datetime | None = None
     end: datetime | None = None
-    chance: float = 1.0  # xác suất mỗi ảnh nhỏ bị ảnh hưởng
+    chance: float = 1.0  # xác suất mỗi ảnh bị ảnh hưởng
 
     def __post_init__(self):
         if self.kind not in IMAGE_KINDS + FILE_KINDS + PROCESS_KINDS:
@@ -54,17 +54,23 @@ def apply_to_image(image: np.ndarray, incident: Incident, rng: np.random.Generat
     """dark: level là phần ánh sáng mất đi ở góc tối nhất, từ 0 đến 1.
     shift: level là số pixel ảnh bị dịch. noise: level là độ lệch chuẩn của nhiễu, tính theo mức xám.
     """
-    height, width = image.shape
+    height, width = image.shape[:2]
     if incident.kind == "dark":
         # Đèn yếu dần về một góc, không tối đều cả ảnh.
         fade = np.add.outer(np.linspace(0, 1, height), np.linspace(0, 1, width)) / 2
-        return (image * (1 - incident.level * fade)).astype(np.uint8)
+        light = (1 - incident.level * fade).astype(np.float32)
+        return (image * per_channel(light, image)).astype(np.uint8)
     if incident.kind == "shift":
         angle = rng.uniform(0, 2 * np.pi)
         matrix = np.float32([[1, 0, incident.level * np.cos(angle)], [0, 1, incident.level * np.sin(angle)]])
         return cv2.warpAffine(image, matrix, (width, height), borderMode=cv2.BORDER_REPLICATE)
     if incident.kind == "noise":
         # Nhiễu hạt to cỡ vài pixel, giống bụi hoặc ảnh chụp thiếu sáng.
-        grain = cv2.GaussianBlur(rng.normal(0, 1, image.shape).astype(np.float32), (0, 0), 1.5)
-        return np.clip(image + incident.level * grain / grain.std(), 0, 255).astype(np.uint8)
+        grain = cv2.GaussianBlur(rng.normal(0, 1, (height, width)).astype(np.float32), (0, 0), 1.5)
+        return np.clip(image + per_channel(incident.level * grain / grain.std(), image), 0, 255).astype(np.uint8)
     return image
+
+
+def per_channel(values: np.ndarray, image: np.ndarray) -> np.ndarray:
+    """Ảnh màu có thêm một chiều cho 3 kênh, phải thêm chiều đó vào values thì mới nhân, cộng được."""
+    return values[:, :, None] if image.ndim == 3 else values

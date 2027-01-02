@@ -83,6 +83,6 @@ def set_incidents(body: IncidentsIn, services: ServicesDep):
 
 @router.post("/decisions/fill")
 def fill_decisions(services: ServicesDep):
-    """Dùng sau khi viết xong decision.py: tính quyết định cho các bảng đang để trống."""
+    """Tính quyết định cho các tấm đang để trống, ví dụ sau khi sửa một quy tắc bị lỗi."""
     with services.database.connect() as db:
         return {"filled_boards": fill_missing_decisions(db)}

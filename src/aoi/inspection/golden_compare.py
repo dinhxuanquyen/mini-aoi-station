@@ -16,6 +16,7 @@ import numpy as np
 
 from aoi.data.dataset import Box
 from aoi.inspection.alignment import SCALE, Aligned, Area, BoardAligner
+from aoi.inspection.finding import Finding
 
 
 @dataclass(frozen=True)
@@ -95,16 +96,22 @@ def choose_limit(good_scores: list[float], false_alarm: float) -> float:
     return float(np.quantile(good_scores, 1 - false_alarm))
 
 
-def boxes_from(score: np.ndarray, model: GoldenModel, aligned: Aligned, cfg: GoldenConfig, size) -> list[Box]:
+def excess(peak: float, limit: float) -> float:
+    """Đổi điểm đáng nghi thành số từ 0 đến 1: 0 là vừa chạm mức báo lỗi, 0,5 là gấp đôi mức, 0,75 là gấp bốn."""
+    return 1 - limit / peak if peak > limit else 0.0
+
+
+def regions_from(score: np.ndarray, model: GoldenModel, aligned: Aligned, cfg: GoldenConfig, size) -> list[Finding]:
     """Khoanh vùng vượt mức, rồi đổi khung về tọa độ của ảnh chụp gốc. size là (rộng, cao) của ảnh chụp."""
     hot = (score > model.limit).astype(np.uint8)
     joined = cv2.morphologyEx(hot, cv2.MORPH_CLOSE, square(odd(cfg.merge_size * SCALE)))
     count, parts = cv2.connectedComponents(joined, connectivity=8)
     back = np.linalg.inv(aligned.to_reference)
     width, height = size
-    boxes = []
+    found = []
     for index in range(1, count):
         ys, xs = np.nonzero((parts == index) & (hot > 0))
+        peak = float(score[ys, xs].max())
         x1, y1 = xs.min() + model.area[0], ys.min() + model.area[1]
         x2, y2 = xs.max() + 1 + model.area[0], ys.max() + 1 + model.area[1]
         corners = np.float32([[[x1, y1], [x2, y1], [x2, y2], [x1, y2]]])
@@ -113,8 +120,8 @@ def boxes_from(score: np.ndarray, model: GoldenModel, aligned: Aligned, cfg: Gol
         right, bottom = np.ceil(placed.max(axis=0)).astype(int) + cfg.padding
         box = Box(max(0, int(left)), max(0, int(top)), min(width, int(right)), min(height, int(bottom)))
         if box.x1 < box.x2 and box.y1 < box.y2:  # vùng nằm ngoài ảnh chụp thì bỏ
-            boxes.append(box)
-    return boxes
+            found.append(Finding(box, round(excess(peak, model.limit), 4)))
+    return found
 
 
 class GoldenInspector:
@@ -125,8 +132,8 @@ class GoldenInspector:
         self.model = model
         self.cfg = cfg or GoldenConfig()
 
-    def find(self, photo: np.ndarray) -> list[Box]:
+    def find(self, photo: np.ndarray) -> list[Finding]:
         aligned = self.aligner.align(photo)
         score = suspicion(aligned.image, self.model, self.cfg)
         height, width = photo.shape[:2]
-        return boxes_from(score, self.model, aligned, self.cfg, (width, height))
+        return regions_from(score, self.model, aligned, self.cfg, (width, height))

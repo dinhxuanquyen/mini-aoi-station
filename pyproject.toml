@@ -26,7 +26,6 @@ dev = ["mini-aoi-station[app,llm]", "pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
 where = ["src"]
 
 [tool.pytest.ini_options]
-# tests/exercises là đề bài Quyền tự viết, chạy riêng cho đến khi làm xong.
 testpaths = ["tests/unit", "tests/integration", "tests/e2e"]
 pythonpath = ["backend"]
 

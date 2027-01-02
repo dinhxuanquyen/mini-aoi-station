@@ -72,7 +72,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .board-head dt { font-size: 13px; color: var(--muted); }
 
 .board-map { display: grid; gap: 3px; padding: 8px; background: var(--ink); border-radius: 3px; }
-.shell .tile { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 0; background: #59636d; overflow: hidden; }
+.shell .tile { position: relative; aspect-ratio: 1.31; padding: 0; border: 2px solid transparent; border-radius: 0; background: #59636d; overflow: hidden; }
 .tile img { display: block; width: 100%; height: 100%; opacity: 0.45; }
 .shell .tile.has-boxes, .shell .tile.is-problem { border-color: #ff5a5f; }
 .shell .tile.is-problem { border-color: var(--review-bg); }
@@ -86,9 +86,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .box-view { background: #59636d; border: 1px solid var(--line); overflow: hidden; }
 .box-view.is-zoomed { overflow: auto; max-height: 560px; }
 .box-view svg { display: block; width: 100%; height: auto; user-select: none; }
-.box-view.is-zoomed svg { max-width: none; image-rendering: pixelated; }
+.box-view.is-zoomed svg { max-width: none; }
 .box-view svg.is-drawing { cursor: crosshair; touch-action: none; }
-.box-view .probe { visibility: hidden; display: block; width: 100%; aspect-ratio: 1; }
+.box-view .probe { visibility: hidden; display: block; width: 100%; aspect-ratio: 1.31; }
 .box-view-error { padding: 40px 12px; text-align: center; color: #fff; }
 .mark { cursor: pointer; }
 .mark rect, .draft { fill: transparent; stroke: #e11d22; stroke-width: 2; vector-effect: non-scaling-stroke; }

@@ -1,4 +1,4 @@
-"""Tạo lô ảnh của phiếu việc số 6 vào data/incoming/. Ảnh lấy từ DeepPCB rồi cố ý làm hỏng vài chỗ.
+"""Tạo lô ảnh của phiếu việc số 6 vào data/assembly/incoming/. Ảnh lấy từ VisA rồi cố ý làm hỏng vài chỗ.
 
 python scripts/make_incoming_lot.py
 """
@@ -13,9 +13,8 @@ import cv2
 import numpy as np
 import yaml
 
-from _common import DATA_ROOT, ROOT
-from aoi.data.dataset import Sample, read_gray, write_image
-from aoi.data.split import load_train_val
+from _common import ROOT, visa
+from aoi.data.dataset import LabeledImage, read_image, write_image
 from aoi.simulation.incidents import Incident, apply_to_image
 
 CONFIG = ROOT / "configs" / "incoming_lot.yaml"
@@ -25,16 +24,21 @@ def file_name(camera: str, number: int) -> str:
     return f"{camera}_{number:04d}.jpg"
 
 
-def make_lot(config: dict, train: list[Sample], val: list[Sample], folder: Path) -> int:
+def make_lot(config: dict, train: list[LabeledImage], val: list[LabeledImage], folder: Path) -> int:
+    """Mỗi camera chụp một loại bảng, ảnh nằm trong thư mục con mang tên loại bảng đó."""
     plan = json.loads(base64.b64decode(config["scenario"]))
     order = random.Random(config["seed"])
-    slots = [(camera, n) for camera, count in config["cameras"].items() for n in range(1, count + 1)]
-    sources = dict(zip(slots, order.sample(train, len(slots)), strict=True))
-    leaks = [tuple(slot) for slot in plan["leak"]]
-    sources.update(zip(leaks, order.sample(val, len(leaks)), strict=True))
+    place = {camera: folder / part["board"] for camera, part in config["cameras"].items()}
+    sources = {}
+    for camera, part in config["cameras"].items():
+        from_train, from_val = ([i for i in images if i.board == part["board"]] for images in (train, val))
+        numbers = range(1, part["count"] + 1)
+        sources.update({(camera, n): i for n, i in zip(numbers, order.sample(from_train, len(numbers)), strict=True)})
+        leaks = [n for name, n in plan["leak"] if name == camera]
+        sources.update({(camera, n): i for n, i in zip(leaks, order.sample(from_val, len(leaks)), strict=True)})
 
-    for (camera, number), sample in sources.items():
-        image = read_gray(sample.test_path)
+    for (camera, number), source in sources.items():
+        image = read_image(source.path)
         for kind in ("blur", "dark"):
             part = plan[kind]
             if camera != part["camera"] or not part["from"] <= number <= part["to"]:
@@ -44,22 +48,23 @@ def make_lot(config: dict, train: list[Sample], val: list[Sample], folder: Path)
                 image = cv2.GaussianBlur(image, (0, 0), part["start"] + done * (part["end"] - part["start"]))
             else:
                 image = apply_to_image(image, Incident("lot", "dark", part["level"]), np.random.default_rng(0))
-        write_image(folder / file_name(camera, number), image)
-    for from_camera, from_number, to_camera, to_number in plan["copy"]:
-        content = (folder / file_name(from_camera, from_number)).read_bytes()
-        (folder / file_name(to_camera, to_number)).write_bytes(content)
+        write_image(place[camera] / file_name(camera, number), image)
+    for camera, from_number, to_number in plan["copy"]:
+        content = (place[camera] / file_name(camera, from_number)).read_bytes()
+        (place[camera] / file_name(camera, to_number)).write_bytes(content)
     for camera, number in plan["broken"]:
-        path = folder / file_name(camera, number)
+        path = place[camera] / file_name(camera, number)
         path.write_bytes(path.read_bytes()[: path.stat().st_size // 2])
-    return len(slots)
+    return len(sources)
 
 
 def main() -> None:
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    folder = ROOT / "data" / "incoming" / config["name"]
+    folder = ROOT / "data" / "assembly" / "incoming" / config["name"]
     if folder.exists():
         sys.exit(f"Đã có {folder.relative_to(ROOT).as_posix()}. Muốn tạo lại thì xóa thư mục đó trước.")
-    count = make_lot(config, *load_train_val(DATA_ROOT), folder)
+    data = visa()
+    count = make_lot(config, data.labeled("train"), data.labeled("val"), folder)
     print(f"Đã tạo {count} ảnh trong {folder.relative_to(ROOT).as_posix()}. Đề bài: docs/tickets/06-lo-anh-moi.md")
 
 

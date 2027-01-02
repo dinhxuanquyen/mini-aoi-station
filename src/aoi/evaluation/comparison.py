@@ -1,4 +1,4 @@
-"""Chấm B1 và B2 trên nhiều ảnh, dùng hàm Quyền viết trong metrics.py."""
+"""Chấm B1 và B2 trên nhiều ảnh, dùng các hàm trong metrics.py."""
 
 from dataclasses import dataclass
 
@@ -42,13 +42,3 @@ def score_by_class(results: list[ImageResult], same_class: bool) -> dict[int, Sc
         )
         for class_id in CLASS_NAMES
     }
-
-
-def exercises_ready() -> bool:
-    """False nếu metrics.py vẫn còn là đề bài chưa viết."""
-    try:
-        metrics.precision_recall(*metrics.count_matches([], []))
-        metrics.iou(Box(0, 0, 1, 1), Box(0, 0, 1, 1))
-    except NotImplementedError:
-        return False
-    return True

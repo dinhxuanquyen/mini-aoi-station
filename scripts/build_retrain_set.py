@@ -1,4 +1,4 @@
-"""Ghép ảnh máy làm sai, đã được QC sửa nhãn, vào 800 ảnh train để train lại.
+"""Ghép ảnh máy làm sai, đã được QC sửa nhãn, vào tập train để train lại.
 
 python scripts/build_retrain_set.py --name vong1
 python scripts/train_yolo.py --name v2 --data data/retrain/vong1/data.yaml
@@ -15,13 +15,15 @@ from _common import ROOT
 
 sys.path.insert(0, str(ROOT / "backend"))
 
-from aoi.data.dataset import CLASS_NAMES, Box, load_split
-from aoi.data.split import board_group, load_train_val
-from aoi.data.yolo_format import label_line_to_yolo
-from aoi.training.retrain import LabeledImage, LeakError, build_round
+from aoi.data.dataset import CLASS_NAMES, Box, LabeledImage
+from aoi.training.retrain import LeakError, build_round
+from aoi.training.yolo_export import pick_training
 from app.core.config import load_settings
 from app.db import retrain
 from app.db.connection import Database
+
+# Giống scripts/prepare_yolo.py, để model mới chỉ khác model cũ ở phần ảnh QC thêm vào.
+GOOD_PER_BOARD, SEED = 45, 2024
 
 
 def qc_images(settings) -> tuple[list[LabeledImage], int]:
@@ -32,8 +34,9 @@ def qc_images(settings) -> tuple[list[LabeledImage], int]:
             LabeledImage(
                 name=f"{r['serial']}_{r['row']}-{r['col']}",
                 path=settings.station_dir / r["file"],
-                source_name=r["source_name"],
+                board=r["board_type"],
                 boxes=tuple(Box(*box) for box in retrain.true_boxes(db, r["id"])),
+                source_name=r["source_name"],
             )
             for r in rows
             if r["ready"]
@@ -45,26 +48,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", required=True, help="tên bộ dữ liệu, ví dụ vong1")
     parser.add_argument("--hide-class", type=int, choices=list(CLASS_NAMES), help="bỏ nhãn của một loại lỗi")
-    parser.add_argument("--no-qc", action="store_true", help="chỉ dùng 800 ảnh train gốc")
+    parser.add_argument("--no-qc", action="store_true", help="chỉ dùng ảnh train gốc")
     args = parser.parse_args()
-    try:
-        label_line_to_yolo("0 0 640 640 1", 640, 640)
-    except NotImplementedError:
-        sys.exit("Chưa đổi được nhãn: hãy viết src/aoi/data/yolo_format.py trước.")
 
     settings = load_settings()
-    train, val = load_train_val(settings.data_root)
+    data = settings.data
     added, skipped = ([], 0) if args.no_qc else qc_images(settings)
     if not added and not args.no_qc:
         sys.exit("Chưa có ảnh sai nào đủ nhãn. Vào trang QC, xem xong vài ảnh và chọn loại lỗi cho từng khung.")
     try:
         summary = build_round(
             ROOT / "data" / "retrain" / args.name,
-            train,
+            pick_training(data.labeled("train"), GOOD_PER_BOARD, SEED),
             added,
-            [s for s in val if board_group(s) not in settings.line.production_groups],
-            load_split(settings.data_root, "test"),
-            label_line_to_yolo,
+            data.labeled("compare"),
+            data.labeled("test"),
             args.hide_class,
         )
     except (FileExistsError, LeakError) as error:
@@ -74,7 +72,7 @@ def main() -> None:
     print(
         f"Ảnh QC thêm vào: {summary.added_images} (bỏ {summary.duplicate_images} ảnh trùng, {skipped} ảnh thiếu loại)"
     )
-    print(f"Ảnh val để chọn epoch: {summary.val_images}, không có nhóm hàng sản xuất")
+    print(f"Ảnh val để chọn epoch: {summary.val_images}, không có ảnh hàng sản xuất")
     print(f"Tổng khung trong tập train: {summary.boxes}")
     print("Đã kiểm tra: không có ảnh test và không có ảnh dùng để so model trong tập train.")
     print(

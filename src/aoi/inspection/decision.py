@@ -1,7 +1,4 @@
-"""BÀI TỰ VIẾT 3: quyết định ĐẠT / LỖI / CẦN KIỂM TRA.
-
-Chạy test của bài này:  pytest tests/exercises/test_decision.py
-Viết lần lượt từ trên xuống. Khi hàm còn trống, trạm vẫn chạy và hiện "Chưa có quyết định".
+"""Quyết định ĐẠT / LỖI / CẦN KIỂM TRA cho từng ảnh, cho cả tấm, và sau khi QC xem.
 
 Máy chỉ tìm ra các khung nghi lỗi. Ba hàm này biến các khung đó thành việc phải làm với bảng mạch,
 nên sai ở đây là bảng hỏng lọt qua, hoặc bảng tốt bị giữ lại.
@@ -33,52 +30,40 @@ class Thresholds:
 
 
 def decide_image(findings: list[Finding], thresholds: Thresholds) -> Verdict:
-    """Kết quả của MỘT ảnh nhỏ, dựa vào các khung máy tìm ra.
+    """Kết quả của MỘT ảnh, lấy theo khung nặng nhất. Đúng bằng ngưỡng thì tính vào mức nặng hơn.
 
-    Ví dụ với review_from = 0.3, fail_from = 0.7:
-      không có khung nào              ->  ĐẠT
-      một khung 0.10                  ->  ĐẠT
-      một khung 0.50                  ->  CẦN KIỂM TRA
-      một khung 0.90                  ->  LỖI
-      hai khung 0.50 và 0.90          ->  LỖI
-      đúng bằng 0.30 / đúng bằng 0.70 ->  CẦN KIỂM TRA / LỖI
-
-    Khung của B1 có confidence là None. Bạn phải tự chọn: coi là LỖI hay CẦN KIỂM TRA?
-    Test chấp nhận cả hai, miễn không phải ĐẠT. Ghi lý do vào chú thích, đó là câu hỏi phỏng vấn hay gặp.
-
-    Ảnh hỏng hoặc thiếu ảnh mẫu không tới được hàm này: trạm đã tự chuyển sang CẦN KIỂM TRA.
+    Khung không có độ tin cậy là CẦN KIỂM TRA: máy có nghi nhưng không nói được nghi tới đâu, nên để người quyết.
+    Ảnh hỏng hoặc không căn được không tới hàm này, trạm đã chuyển thẳng sang CẦN KIỂM TRA.
     """
-    raise NotImplementedError("Quyền tự viết hàm này")
+    scores = [f.confidence for f in findings]
+    if any(s is not None and s >= thresholds.fail_from for s in scores):
+        return Verdict.FAIL
+    if any(s is None or s >= thresholds.review_from for s in scores):
+        return Verdict.REVIEW
+    return Verdict.PASS
 
 
 def decide_board(images: list[Verdict], expected_images: int) -> Verdict:
-    """Gộp kết quả các ảnh nhỏ thành kết quả CẢ BẢNG.
+    """Gộp kết quả các ảnh thành kết quả CẢ TẤM. images là các ảnh đã nhận, expected_images là số ảnh phải có.
 
-    images: kết quả của những ảnh đã nhận được. expected_images: số ảnh bảng này phải có.
-
-    Ví dụ:
-      đủ ảnh, tất cả ĐẠT                     ->  ĐẠT
-      đủ ảnh, có một ảnh LỖI                 ->  LỖI
-      đủ ảnh, có ảnh CẦN KIỂM TRA, không LỖI ->  CẦN KIỂM TRA
-      thiếu ảnh, các ảnh đã nhận đều ĐẠT     ->  CẦN KIỂM TRA
-
-    Gợi ý: bảng không nhận được ảnh nào thì sao? Trong Python, all([]) trả về gì?
+    Một ảnh LỖI là đủ kết luận LỖI, kể cả khi còn thiếu ảnh khác. Chỉ ĐẠT khi đủ ảnh và ảnh nào cũng ĐẠT.
     """
-    raise NotImplementedError("Quyền tự viết hàm này")
+    if Verdict.FAIL in images:
+        return Verdict.FAIL
+    # Xét riêng trường hợp không có ảnh: all([]) là True, nên quên dòng này thì tấm chưa chụp cũng thành ĐẠT.
+    if not images or len(images) < expected_images:
+        return Verdict.REVIEW
+    return Verdict.PASS if all(v is Verdict.PASS for v in images) else Verdict.REVIEW
 
 
 def decide_after_qc(box_actions: list[BoxAction | None], missed_count: int, image_done: bool) -> Verdict:
-    """Kết quả của MỘT ảnh nhỏ sau khi QC xem.
+    """Kết quả của MỘT ảnh sau khi QC xem.
 
-    box_actions: mỗi khung máy báo có một phần tử, None là QC chưa bấm gì cho khung đó.
-    missed_count: số khung QC vẽ thêm vì máy bỏ sót.
-    image_done: QC đã bấm "Xem xong ảnh này" hay chưa.
-
-    Ví dụ:
-      mọi khung đều Báo nhầm, không sót, đã xem xong  ->  ĐẠT
-      có ít nhất một khung Đúng lỗi                   ->  LỖI
-      không có khung máy, QC vẽ thêm một khung        ->  LỖI
-      mọi khung đều Báo nhầm nhưng chưa bấm xem xong  ->  CẦN KIỂM TRA
-      còn khung chưa xem, chưa có khung nào đúng lỗi  ->  CẦN KIỂM TRA
+    box_actions: mỗi khung máy báo có một phần tử, None là QC chưa bấm. missed_count: số khung QC vẽ thêm.
+    Có một lỗi thật là LỖI ngay. Chỉ ĐẠT khi QC đã xem hết mọi khung và bấm "Xem xong ảnh này".
     """
-    raise NotImplementedError("Quyền tự viết hàm này")
+    if missed_count or BoxAction.CONFIRMED in box_actions:
+        return Verdict.FAIL
+    if image_done and None not in box_actions:
+        return Verdict.PASS
+    return Verdict.REVIEW

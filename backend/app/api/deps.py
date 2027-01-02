@@ -10,6 +10,7 @@ from app.db.connection import Database
 from app.services.assistant import Assistant
 from app.services.conveyor import Conveyor
 from app.services.model_registry import ModelRegistry
+from app.services.references import ReferencePhotos
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Services:
     registry: ModelRegistry
     conveyor: Conveyor
     assistant: Assistant
+    references: ReferencePhotos
 
 
 def get_services(request: Request) -> Services:

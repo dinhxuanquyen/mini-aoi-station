@@ -11,7 +11,7 @@ from statistics import median
 
 import yaml
 
-from _common import ROOT, STEP7_DIR
+from _common import ASSISTANT_DIR, ROOT
 
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -23,7 +23,7 @@ from app.services.assistant import Assistant
 NAMES = {
     "tune": "Câu dùng để chọn giới hạn",
     "check": "Câu để riêng để chấm",
-    "mine": "Câu hỏi của Quyền",
+    "mine": "Câu hỏi do người khác soạn",
 }
 
 
@@ -93,8 +93,8 @@ def main() -> None:
 
     text = "\n".join(lines)
     print(text)
-    STEP7_DIR.mkdir(parents=True, exist_ok=True)
-    target = STEP7_DIR / ("assistant_eval_llm.md" if use_llm else "assistant_eval.md")
+    ASSISTANT_DIR.mkdir(parents=True, exist_ok=True)
+    target = ASSISTANT_DIR / ("assistant_eval_llm.md" if use_llm else "assistant_eval.md")
     target.write_text(text + "\n", encoding="utf-8")
 
 

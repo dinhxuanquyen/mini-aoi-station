@@ -46,23 +46,23 @@ export default function DatasetsPage({ defects }) {
                   {data.lots.map((name) => <option key={name}>{name}</option>)}
                 </optgroup>
               )}
-              <optgroup label="DeepPCB">
+              <optgroup label="VisA">
                 {data.parts.map((part) => <option key={part.name}>{part.name}</option>)}
               </optgroup>
             </select>
           </label>
           <button type="submit" className="primary" disabled={busy}>{busy ? "Đang kiểm tra" : "Kiểm tra"}</button>
-          <span className="hint">Chỉ báo, không xóa hay sửa ảnh. Tập 800 ảnh mất khoảng 10 giây.</span>
+          <span className="hint">Chỉ báo, không xóa hay sửa ảnh. Tập lớn nhất mất khoảng nửa phút.</span>
         </form>
         {data.lots.length === 0 && (
-          <p className="hint">Muốn kiểm tra ảnh của mình: chép vào <code>data/incoming/tên-lô/</code> rồi tải lại trang.</p>
+          <p className="hint">Muốn kiểm tra ảnh của mình: chép vào <code>data/assembly/incoming/tên-lô/pcb1/</code> rồi tải lại trang.</p>
         )}
         {result && <Result result={result} />}
       </section>
 
       <div className="stats-body">
         <Parts parts={data.parts} defects={defects} />
-        <Export yoloReady={data.yolo_ready} parts={data.parts} />
+        <Export parts={data.parts} />
       </div>
     </div>
   );
@@ -152,6 +152,7 @@ function Parts({ parts, defects }) {
           <thead><tr><th />{parts.map((p) => <th key={p.name}>{p.name}</th>)}</tr></thead>
           <tbody>
             <tr><th scope="row">Ảnh</th>{parts.map((p) => <td key={p.name}>{p.images}</td>)}</tr>
+            <tr><th scope="row">Ảnh tốt</th>{parts.map((p) => <td key={p.name}>{p.good}</td>)}</tr>
             <tr><th scope="row">Khung lỗi</th>{parts.map((p) => <td key={p.name}>{p.boxes}</td>)}</tr>
             {classes.map((id) => (
               <tr key={id}>
@@ -159,19 +160,19 @@ function Parts({ parts, defects }) {
                 {parts.map((p) => <td key={p.name}>{p.classes[id] ?? 0}</td>)}
               </tr>
             ))}
-            <tr><th scope="row">Nhóm bảng mạch</th>{parts.map((p) => <td key={p.name}>{p.groups.length}</td>)}</tr>
+            <tr><th scope="row">Loại bảng</th>{parts.map((p) => <td key={p.name}>{p.boards.length}</td>)}</tr>
           </tbody>
         </table>
       </div>
       <p className="hint">
-        Chia train và val theo nhóm bảng mạch, không chia ngẫu nhiên từng ảnh. Tập test theo cách chia gốc của DeepPCB và chỉ
-        chấm một lần cuối.
+        Ảnh có thể chụp cùng một mạch luôn nằm chung một tập. Một phần ảnh val đi qua trạm giả lập, phần còn lại dùng để so
+        model. Tập test chỉ chấm một lần cuối.
       </p>
     </section>
   );
 }
 
-function Export({ yoloReady, parts }) {
+function Export({ parts }) {
   return (
     <section className="sheet">
       <h2><Bi k="exportLabels" /></h2>
@@ -180,14 +181,7 @@ function Export({ yoloReady, parts }) {
         {parts.map((p) => <li key={p.name}><a href={`/api/datasets/${p.name}/coco`} download>instances_{p.name}.json</a></li>)}
       </ul>
       <p>YOLO, mỗi ảnh một file:</p>
-      {yoloReady ? (
-        <pre>python scripts/prepare_yolo.py</pre>
-      ) : (
-        <p className="caution">
-          Chưa xuất được: <code>src/aoi/data/yolo_format.py</code> chưa viết hoặc còn lỗi. Chấm bài bằng{" "}
-          <code>pytest tests/exercises/test_yolo_format.py</code>.
-        </p>
-      )}
+      <pre>python scripts/prepare_yolo.py</pre>
       <p>Nhãn tự vẽ ở trang Gán nhãn, chỉ ảnh đã duyệt:</p>
       <pre>python scripts/export_labels.py --format coco --labels mine</pre>
     </section>

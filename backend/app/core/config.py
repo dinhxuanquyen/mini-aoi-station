@@ -9,6 +9,7 @@ import yaml
 from dotenv import load_dotenv
 
 from aoi.assistant.answer import AssistantConfig
+from aoi.data.visa import VisaDataset
 from aoi.inspection.decision import Thresholds
 from aoi.monitoring.alerts import AlertConfig
 from aoi.simulation.board_maker import BoardPlan
@@ -31,7 +32,6 @@ class LineConfig:
     minutes_per_board: float
     seconds_per_board: float
     seed: int
-    production_groups: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,9 @@ class LlmConfig:
 
 @dataclass(frozen=True)
 class Settings:
-    data_root: Path  # thư mục DeepPCB
+    data_root: Path  # thư mục VisA
+    split_file: Path
+    boards_file: Path  # ảnh gốc và vùng cần soi của từng loại mạch
     station_dir: Path  # cơ sở dữ liệu và ảnh của trạm
     incoming_dir: Path  # mỗi lô ảnh mới nhận là một thư mục con
     model_dir: Path
@@ -60,6 +62,18 @@ class Settings:
     assistant: AssistantConfig = AssistantConfig()
     llm: LlmConfig | None = None
     ticket: str | None = None  # tên phiếu việc nếu đang mở dữ liệu của một phiếu
+
+    @property
+    def data(self) -> VisaDataset:
+        return VisaDataset(self.data_root, self.split_file)
+
+    @property
+    def golden_dir(self) -> Path:
+        return self.model_dir / "golden"
+
+    @property
+    def labeling_dir(self) -> Path:
+        return self.station_dir.parent / "labeling"
 
     @property
     def db_path(self) -> Path:
@@ -96,14 +110,16 @@ def load_settings() -> Settings:
     config_path = env_path("AOI_CONFIG", ROOT / "configs" / "station.yaml")
     raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     line = raw["line"]
-    station_dir = env_path("AOI_STATION_DIR", ROOT / "data" / "station")
+    station_dir = env_path("AOI_STATION_DIR", ROOT / "data" / "assembly" / "station")
     ticket_file = station_dir / "ticket.txt"
     return Settings(
-        data_root=env_path("AOI_DATA_ROOT", ROOT / "data" / "DeepPCB"),
+        data_root=env_path("AOI_DATA_ROOT", ROOT / "data" / "VisA"),
+        split_file=ROOT / "configs" / "visa_split.csv",
+        boards_file=ROOT / "configs" / "assembly_boards.json",
         station_dir=station_dir,
-        incoming_dir=env_path("AOI_INCOMING_DIR", ROOT / "data" / "incoming"),
+        incoming_dir=env_path("AOI_INCOMING_DIR", ROOT / "data" / "assembly" / "incoming"),
         model_dir=env_path("AOI_MODEL_DIR", ROOT / "models"),
-        train_report_dir=ROOT / "reports" / "step2",
+        train_report_dir=ROOT / "reports" / "b2",
         board=BoardPlan(**raw["board"]),
         line=LineConfig(
             stations=tuple(line["stations"]),
@@ -111,7 +127,6 @@ def load_settings() -> Settings:
             minutes_per_board=line["minutes_per_board"],
             seconds_per_board=line["seconds_per_board"],
             seed=line["seed"],
-            production_groups=frozenset(line["production_groups"]),
         ),
         thresholds=Thresholds(**raw["thresholds"]),
         alert=AlertConfig(**raw["alert"]),

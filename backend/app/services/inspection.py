@@ -1,4 +1,4 @@
-"""Kiểm tra từng ảnh nhỏ, rồi gộp thành kết quả cả bảng."""
+"""Kiểm tra từng ảnh, rồi gộp thành kết quả cả tấm."""
 
 import sqlite3
 import time
@@ -8,7 +8,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from aoi.data.dataset import read_gray
+from aoi.data.dataset import read_image
+from aoi.inspection.alignment import AlignmentError
 from aoi.inspection.decision import BoxAction, Thresholds, Verdict
 from aoi.inspection.finding import Finding
 from aoi.inspection.inspector import Inspector
@@ -31,25 +32,23 @@ class ImageResult:
 
 def try_read(path: Path | None) -> np.ndarray | None:
     try:
-        return read_gray(path) if path else None
+        return read_image(path) if path else None
     except (OSError, ValueError, cv2.error):
         return None
 
 
-def inspect_image(inspector: Inspector, image_path: Path, template_path: Path | None) -> ImageResult:
+def inspect_image(inspector: Inspector, image_path: Path, board_type: str | None) -> ImageResult:
     image = try_read(image_path)
     if image is None:
         return ImageResult(problem="bad_image")
     brightness = round(float(image.mean()), 1)
-    template = None
-    if inspector.needs_template:
-        template = try_read(template_path)
-        if template is None:
-            return ImageResult(problem="no_template", brightness=brightness)
-        if template.shape != image.shape:
-            return ImageResult(problem="size_mismatch", brightness=brightness)
+    if inspector.needs_board and board_type is None:
+        return ImageResult(problem="no_board_type", brightness=brightness)
     start = time.perf_counter()
-    findings = inspector.find(image, template)
+    try:
+        findings = inspector.find(image, board_type)
+    except AlignmentError:
+        return ImageResult(problem="not_aligned", brightness=brightness)
     duration = round((time.perf_counter() - start) * 1000, 2)
     return ImageResult(findings, None, brightness, duration)
 

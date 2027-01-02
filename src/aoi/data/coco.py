@@ -1,6 +1,6 @@
 """Xuất nhãn sang COCO: một file JSON cho cả tập, nhiều công cụ gán nhãn và train đọc được.
 
-Khác DeepPCB ở chỗ khung ghi là [x, y, rộng, cao] tính bằng pixel, không phải hai góc.
+Khác nhãn của dự án ở chỗ khung ghi là [x, y, rộng, cao] tính bằng pixel, không phải hai góc.
 """
 
 import json
@@ -8,17 +8,17 @@ from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
-from aoi.data.dataset import CLASS_NAMES, Box, Sample, load_labels, read_gray
+from aoi.data.dataset import CLASS_NAMES, Box, LabeledImage, image_size
 
 
-def to_coco(samples: Iterable[Sample], image_root: Path, description: str) -> dict:
+def to_coco(labeled: Iterable[LabeledImage], image_root: Path, description: str) -> dict:
     """file_name được ghi tương đối so với image_root, để chép cả bộ sang máy khác vẫn dùng được."""
     images, annotations = [], []
-    for image_id, sample in enumerate(samples, start=1):
-        height, width = read_gray(sample.test_path).shape
-        file_name = sample.test_path.relative_to(image_root).as_posix()
+    for image_id, item in enumerate(labeled, start=1):
+        width, height = image_size(item.path)
+        file_name = item.path.relative_to(image_root).as_posix()
         images.append({"id": image_id, "file_name": file_name, "width": width, "height": height})
-        for box in load_labels(sample.label_path):
+        for box in item.boxes:
             box_width, box_height = box.x2 - box.x1, box.y2 - box.y1
             annotations.append(
                 {
@@ -55,13 +55,12 @@ def read_coco(path: Path) -> dict[str, list[Box]]:
     return boxes
 
 
-def differences(samples: Iterable[Sample], image_root: Path, path: Path) -> list[str]:
+def differences(labeled: Iterable[LabeledImage], image_root: Path, path: Path) -> list[str]:
     """Tên các ảnh mà nhãn đọc lại không trùng nhãn gốc, kể cả ảnh bị thiếu. Danh sách rỗng là đạt."""
     exported = read_coco(path)
     return [
-        s.name
-        for s in samples
+        i.name
+        for i in labeled
         # Thứ tự khung không quan trọng, nhưng hai khung giống hệt nhau vẫn phải còn đủ hai.
-        if Counter(exported.get(s.test_path.relative_to(image_root).as_posix(), [None]))
-        != Counter(load_labels(s.label_path))
+        if Counter(exported.get(i.path.relative_to(image_root).as_posix(), [None])) != Counter(i.boxes)
     ]

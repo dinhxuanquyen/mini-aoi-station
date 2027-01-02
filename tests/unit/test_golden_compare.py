@@ -11,6 +11,7 @@ from aoi.inspection.golden_compare import (
     GoldenInspector,
     GoldenModel,
     choose_limit,
+    excess,
     learn_range,
     suspicion,
 )
@@ -65,7 +66,7 @@ def test_box_is_placed_on_the_original_photo(inspector):
     found = inspector.find(moved(with_defect(board_photo()), 180, 0, 0))
     assert len(found) == 1
     x1, y1, x2, y2 = 800 - DEFECT[2], 600 - DEFECT[3], 800 - DEFECT[0], 600 - DEFECT[1]
-    box, slack = found[0], GoldenConfig().padding + 8
+    box, slack = found[0].box, GoldenConfig().padding + 8
     assert box.x1 == pytest.approx(x1, abs=slack) and box.x2 == pytest.approx(x2, abs=slack)
     assert box.y1 == pytest.approx(y1, abs=slack) and box.y2 == pytest.approx(y2, abs=slack)
 
@@ -118,3 +119,7 @@ def test_specs_are_read_as_tuples(tmp_path):
     path = tmp_path / "boards.json"
     path.write_text(json.dumps({"x": {"reference": "a.jpg", "body": [1, 2, 3, 4], "area": [0, 0, 9, 9]}}))
     assert load_board_specs(path)["x"].area == (0, 0, 9, 9)
+
+
+def test_excess_grows_with_the_distance_from_good_boards():
+    assert [excess(peak, 10) for peak in (5, 10, 20, 40)] == [0, 0, 0.5, 0.75]

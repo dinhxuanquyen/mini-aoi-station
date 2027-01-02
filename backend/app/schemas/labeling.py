@@ -39,5 +39,5 @@ class DefectClass(BaseModel):
     vi: str
     zh: str
     pinyin: str
-    signs: str  # Quyền viết trong configs/defect_catalog.json, rỗng là chưa viết
+    signs: str  # lấy từ configs/defect_catalog.json, rỗng là chưa viết
     confused_with: str

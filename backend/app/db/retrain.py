@@ -4,7 +4,7 @@ import sqlite3
 
 # Chỉ lấy ảnh QC đã xem xong, vì nhãn của ảnh đang xem dở thì chưa đầy đủ.
 WRONG_IMAGES = """
-SELECT t.id, t.board_id, b.serial, b.station, b.captured_at, t.row, t.col, t.file, t.source_name,
+SELECT t.id, t.board_id, b.serial, b.station, b.captured_at, t.row, t.col, t.file, t.board_type, t.source_name,
   (SELECT COUNT(*) FROM qc_reviews q WHERE q.image_id = t.id AND q.voided_at IS NULL
      AND q.action = 'false_alarm') AS false_alarms,
   (SELECT COUNT(*) FROM qc_reviews q WHERE q.image_id = t.id AND q.voided_at IS NULL

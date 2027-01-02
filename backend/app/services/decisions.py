@@ -1,4 +1,4 @@
-"""Gọi ba hàm quyết định Quyền tự viết, sao cho trạm không dừng khi hàm còn trống hoặc bị lỗi."""
+"""Gọi ba hàm quyết định trong aoi.inspection.decision, sao cho trạm không dừng khi một quy tắc bị lỗi."""
 
 import logging
 from dataclasses import dataclass
@@ -19,8 +19,6 @@ def call_rule(name: str, *args) -> Decision:
     """Hàm lỗi thì trả về "chưa có quyết định", không bao giờ tự đoán thành ĐẠT."""
     try:
         result = getattr(decision, name)(*args)
-    except NotImplementedError:
-        return Decision(None, f"Chưa viết hàm {name}")
     except Exception as error:
         log.exception("Hàm %s bị lỗi", name)
         return Decision(None, f"Hàm {name} bị lỗi: {type(error).__name__}: {error}")

@@ -1,8 +1,26 @@
 {
-  "1": {"signs": "", "confused_with": ""},
-  "2": {"signs": "", "confused_with": ""},
-  "3": {"signs": "", "confused_with": ""},
-  "4": {"signs": "", "confused_with": ""},
-  "5": {"signs": "", "confused_with": ""},
-  "6": {"signs": "", "confused_with": ""}
+  "1": {
+    "signs": "Chỗ đáng lẽ có linh kiện chỉ còn chân hàn trơ ra. So với bảng tốt thì mất hẳn một khối.",
+    "confused_with": "Linh kiện hỏng: vẫn còn một phần thân linh kiện. Cong chân: chân vẫn còn nhưng nằm sai hướng."
+  },
+  "2": {
+    "signs": "Cục thiếc sáng bóng, bờ tròn, phủ lên linh kiện hoặc nối hai chân cạnh nhau.",
+    "confused_with": "Vật lạ: không có mặt bóng chảy như thiếc. Mối hàn bình thường cũng bóng nhưng gọn trong chân hàn."
+  },
+  "3": {
+    "signs": "Chân kim loại nghiêng, bắt chéo hoặc nằm rạp, không còn song song với các chân bên cạnh.",
+    "confused_with": "Thiếu linh kiện: chân biến mất hẳn. Ảnh chụp nghiêng: mọi chân nghiêng giống nhau."
+  },
+  "4": {
+    "signs": "Vệt dài, mảnh, có hướng, thường nhạt màu hơn lớp phủ. Xước sâu thì thấy màu đồng.",
+    "confused_with": "Chữ và nét in trắng: có ở cả bảng tốt. Đường mạch bên dưới: chạy song song và lặp lại ở mọi bảng."
+  },
+  "5": {
+    "signs": "Có thêm một vật mà bảng tốt không có: linh kiện thừa, mẩu giấy, mẩu nhựa.",
+    "confused_with": "Thiếc thừa: bóng và bờ tròn. Linh kiện hỏng: vật đó vốn phải ở đấy nhưng bị biến dạng."
+  },
+  "6": {
+    "signs": "Linh kiện vẫn đúng chỗ nhưng nứt, vỡ, móp, rỉ hoặc cháy đen.",
+    "confused_with": "Thiếu linh kiện: không còn thân linh kiện. Xước: chỉ là vệt mảnh trên bề mặt."
+  }
 }

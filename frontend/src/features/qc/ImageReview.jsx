@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { pictureUrl, templateUrl } from "../../api/client.js";
+import { pictureUrl, referenceUrl } from "../../api/client.js";
 import Bi from "../../components/Bi.jsx";
 import { boxLabel, defectLabel, toMarks } from "../../components/boxLabels.js";
 import BoxView from "../../components/BoxView.jsx";
@@ -104,17 +104,17 @@ export default function ImageReview({ image, defects, busy, onReview, onRemove, 
             />
           </figure>
           <figure>
-            <figcaption><Bi k="template" /></figcaption>
-            {image.template ? (
+            <figcaption><Bi k="reference" /></figcaption>
+            {image.board_type && !image.problem ? (
               <BoxView
-                src={templateUrl(image.id)}
-                alt="Ảnh mẫu chuẩn"
+                src={referenceUrl(image.id)}
+                alt="Bảng tốt cùng loại"
                 zoom={zoom}
                 scrollRef={right}
                 onScroll={follow(right, left)}
               />
             ) : (
-              <p className="empty"><Bi k="no_template" /></p>
+              <p className="empty"><Bi k="noReference" /></p>
             )}
           </figure>
         </div>

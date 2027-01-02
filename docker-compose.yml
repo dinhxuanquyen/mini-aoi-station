@@ -1,5 +1,5 @@
 # Chạy:  docker compose up --build   rồi mở http://localhost:8080
-# Cần có data/DeepPCB trước: python scripts/download_data.py
+# Cần có data/VisA và models/golden trước: download_visa.py, prepare_visa.py, tune_golden.py trong scripts/
 services:
   backend:
     build:

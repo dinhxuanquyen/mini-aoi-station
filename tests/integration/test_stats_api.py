@@ -3,7 +3,6 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
-from aoi.evaluation import metrics
 from aoi.simulation.incidents import Incident
 from app.main import create_app
 
@@ -73,25 +72,15 @@ def test_types_come_from_qc_when_machine_cannot_tell(client):
     assert types[0]["machine"] == boxes and types[3]["qc"] == boxes
 
 
-def test_scores_wait_for_the_exercise_and_use_it(client, monkeypatch):
-    def not_written(*_):
-        raise NotImplementedError
-
-    monkeypatch.setattr(metrics, "precision_recall", not_written)
+def test_scores_follow_qc(client):
     [board] = run(client, 1)
-    assert client.get("/api/stats").json()["qc"]["precision"] is None
+    assert client.get("/api/stats").json()["qc"]["precision"] is None  # QC chưa xem khung nào
     review_everything(client, board)
     qc = client.get("/api/stats").json()["qc"]
-    assert qc["precision"] is None and "metrics.py" in qc["note"]
-
-    calls = []
-    monkeypatch.setattr(metrics, "precision_recall", lambda *counts: calls.append(counts) or (0.25, 0.75))
-    qc = client.get("/api/stats").json()["qc"]
-    assert (qc["precision"], qc["recall"]) == (0.25, 0.75)
-    assert calls == [(qc["confirmed"], 0, 0)]
+    assert qc["confirmed"] > 0 and (qc["precision"], qc["recall"]) == (1.0, 1.0)
 
 
-def test_weekly_report(client, no_rules):
+def test_weekly_report(client, broken_rules):
     empty = client.get("/api/stats/weekly", params={"start": "2026-01-05"}).text
     assert "| Bảng đã kiểm tra | 0 |" in empty and "chưa đo" in empty
     [board] = run(client, 1)
@@ -99,5 +88,5 @@ def test_weekly_report(client, no_rules):
     report = client.get("/api/stats/weekly", params={"start": "2027-01-04"}).text
     assert "| Bảng đã kiểm tra | 1 |" in report
     assert "| Bảng chưa có quyết định | 1 |" in report
-    assert "1. đứt mạch (开路)" in report
+    assert "1. thiếu linh kiện (漏件)" in report
     assert client.get("/api/stats/weekly", params={"start": "2027-01-05"}).text.count("| 0 |") >= 3

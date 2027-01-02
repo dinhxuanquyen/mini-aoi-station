@@ -78,6 +78,14 @@ class BoardAligner:
         size = (self.width, self.height)
         return Aligned(cv2.warpPerspective(small, matrix, size, borderMode=cv2.BORDER_REPLICATE), matrix)
 
+    def place_reference(self, reference: np.ndarray, photo: np.ndarray) -> np.ndarray:
+        """Xoay, dịch ngược lại: ảnh gốc trùng với ảnh chụp, để người xem so hai ảnh cùng vị trí."""
+        back = np.linalg.inv(self.align(photo).to_reference)
+        grow = np.diag([1 / SCALE, 1 / SCALE, 1])  # ma trận tính trên ảnh thu nhỏ, đổi về cỡ ảnh chụp
+        height, width = photo.shape[:2]
+        matrix = grow @ back @ np.linalg.inv(grow)
+        return cv2.warpPerspective(reference, matrix, (width, height), borderMode=cv2.BORDER_REPLICATE)
+
 
 def shrink(image: np.ndarray) -> np.ndarray:
     return cv2.resize(image, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_AREA)

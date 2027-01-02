@@ -1,36 +1,52 @@
 """Tìm ảnh hỏng, mờ, tối và trùng trước khi gán nhãn hoặc train.
 
-Các số đo không phụ thuộc bảng mạch dày hay thưa đường đồng, nên dùng chung một giới hạn cho mọi loại bảng.
-Cách chọn giới hạn: docs/data-quality.md.
+Cách chọn giới hạn: docs/data-quality.md. Mọi số đo tính trên ảnh xám thu nhỏ một nửa cho nhanh.
 """
 
 import hashlib
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import cv2
 import numpy as np
 
-from aoi.data.dataset import read_gray
+from aoi.data.dataset import read_image
+from aoi.data.visa import BOARDS
 
 GRID = 4  # chia ảnh thành 4 x 4 ô khi đo độ sáng
-MIN_CONTRAST = 40  # ô ít tương phản hơn chừng này thì không có cả nền lẫn đồng
+MIN_CONTRAST = 40  # cả ảnh ít tương phản hơn chừng này thì không có mạch nào trong đó
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".bmp"}
-THUMB = 32  # cạnh của ảnh thu nhỏ dùng để so trùng
+THUMB = 64  # cạnh của ảnh thu nhỏ dùng để so trùng
 
 
-def images_in(folder: Path) -> list[tuple[str, Path]]:
-    """Mọi ảnh trong thư mục, kể cả thư mục con. Tên là đường dẫn tính từ folder."""
+class ImageFile(NamedTuple):
+    name: str
+    path: Path
+    board: str | None = None  # loại mạch, None là không biết
+
+
+def images_in(folder: Path) -> list[ImageFile]:
+    """Mọi ảnh trong thư mục, kể cả thư mục con. Thư mục con tên pcb1 chứa ảnh của mạch pcb1."""
     paths = sorted(p for p in Path(folder).rglob("*") if p.suffix.lower() in IMAGE_TYPES and p.is_file())
-    return [(p.relative_to(folder).as_posix(), p) for p in paths]
+    return [
+        ImageFile(p.relative_to(folder).as_posix(), p, p.parent.name if p.parent.name in BOARDS else None)
+        for p in paths
+    ]
 
 
 @dataclass(frozen=True)
 class QualityLimits:
-    min_sharpness: float = 0.45
-    min_brightness: float = 205
-    min_similarity: float = 0.97
+    min_sharpness: float = 0.42
+    # Mỗi loại mạch chụp trên nền sáng khác nhau, nên một mức chung sẽ coi mọi ảnh pcb4 là tối.
+    min_brightness: dict[str, float] = field(default_factory=lambda: {"pcb1": 105, "pcb2": 68, "pcb3": 70, "pcb4": 26})
+    min_similarity: float = 0.98
+
+    def brightness_for(self, board: str | None) -> float:
+        """Không biết loại mạch thì lấy mức thấp nhất, để không báo oan."""
+        return self.min_brightness.get(board, min(self.min_brightness.values()))
 
 
 @dataclass(frozen=True)
@@ -64,8 +80,8 @@ class QualityReport:
 def measure_sharpness(gray: np.ndarray) -> float | None:
     """Mép rõ nhất đổi màu nhanh tới đâu: 1 là đổi trọn từ đen sang trắng chỉ trong một pixel.
 
-    Ảnh mờ thì mép trải ra nhiều pixel nên số này nhỏ. Lấy trung bình 0,01% điểm dốc nhất,
-    vì lấy rộng hơn thì ảnh chỉ có một đốm đồng nhỏ cũng bị coi là mờ.
+    Ảnh mờ thì mép trải ra nhiều pixel nên số này nhỏ. Lấy trung bình 0,01% điểm dốc nhất, chia cho độ tương phản
+    để ảnh tối mà vẫn nét không bị coi là mờ.
     """
     contrast = float(gray.max()) - float(gray.min())
     if contrast < MIN_CONTRAST or min(gray.shape) < 2:
@@ -78,36 +94,31 @@ def measure_sharpness(gray: np.ndarray) -> float | None:
 
 
 def measure_brightness(gray: np.ndarray) -> float:
-    """Độ sáng của nền ở ô tối nhất, từ 0 đến 255.
-
-    Không lấy trung bình cả ảnh, vì bảng nhiều đồng vốn đã đen, và vì đèn hỏng có thể chỉ làm tối một góc.
-    Ô toàn đồng không có nền để đo nên bỏ qua.
-    """
-    levels = []
-    for row in np.array_split(gray, GRID):
-        for cell in np.array_split(row, GRID, axis=1):
-            low, high = float(cell.min()), float(cell.max())
-            if high - low >= MIN_CONTRAST:
-                levels.append(float(np.median(cell[cell > (low + high) / 2])))
-    return min(levels) if levels else float(np.median(gray))
+    """Độ sáng của ô tối nhất, từ 0 đến 255. Không lấy trung bình cả ảnh, vì đèn hỏng có thể chỉ làm tối một góc."""
+    cells = [cell for row in np.array_split(gray, GRID) for cell in np.array_split(row, GRID, axis=1)]
+    return min(float(np.percentile(cell, 90)) for cell in cells)
 
 
 def thumbprint(gray: np.ndarray) -> np.ndarray:
-    """Ảnh thu nhỏ, bỏ độ sáng và độ tương phản. Nhân hai thumbprint với nhau ra độ giống, 1 là giống hệt."""
-    small = cv2.resize(gray, (THUMB, THUMB), interpolation=cv2.INTER_AREA).astype(np.float64).ravel()
-    small -= small.mean()
-    length = np.linalg.norm(small)
-    return small / length if length > 0 else small
+    """Nét riêng của ảnh. Nhân hai thumbprint với nhau ra độ giống, 1 là giống hệt.
+
+    Ảnh cùng loại mạch trông rất giống nhau, nên bỏ phần sáng tối chung và chỉ giữ chi tiết nhỏ.
+    """
+    small = cv2.resize(gray, (THUMB, THUMB), interpolation=cv2.INTER_AREA).astype(np.float32)
+    detail = (small - cv2.GaussianBlur(small, (0, 0), 3)).ravel()
+    detail -= detail.mean()
+    length = np.linalg.norm(detail)
+    return detail / length if length > 0 else detail
 
 
-def check_image(name: str, gray: np.ndarray, limits: QualityLimits) -> ImageQuality:
+def check_image(name: str, gray: np.ndarray, limits: QualityLimits, board: str | None = None) -> ImageQuality:
     sharpness, brightness = measure_sharpness(gray), measure_brightness(gray)
     if sharpness is None:
         return ImageQuality(name, None, round(brightness, 1), ("blank",))
     problems = []
     if sharpness < limits.min_sharpness:
         problems.append("blurry")
-    if brightness < limits.min_brightness:
+    if brightness < limits.brightness_for(board):
         problems.append("dark")
     return ImageQuality(name, round(sharpness, 3), round(brightness, 1), tuple(problems))
 
@@ -119,29 +130,30 @@ class _Prints:
     thumbs: np.ndarray
 
 
-def read_whole(path: Path) -> np.ndarray:
-    """Như read_gray, nhưng không nhận file JPEG bị cụt. OpenCV vẫn mở file cụt và tô xám phần thiếu mà không báo."""
-    gray = read_gray(path)
+def read_half(path: Path) -> np.ndarray:
+    """Ảnh xám thu nhỏ một nửa. File JPEG bị cụt là lỗi: OpenCV vẫn mở nó và tô xám phần thiếu mà không báo."""
+    gray = read_image(path, cv2.IMREAD_REDUCED_GRAYSCALE_2)
     data = Path(path).read_bytes()
     if data.startswith(b"\xff\xd8") and b"\xff\xd9" not in data[-1024:]:
         raise ValueError(f"File ảnh bị cụt: {path}")
     return gray
 
 
-def _read_all(images: Iterable[tuple[str, Path]], visit: Callable[[str, np.ndarray | None], None]) -> _Prints:
+def _read_all(images: Iterable[ImageFile], visit: Callable[[ImageFile, np.ndarray | None], None]) -> _Prints:
     """Đọc từng ảnh, đưa cho visit (None nếu hỏng) và giữ lại dấu vết để so trùng."""
-    names, hashes, thumbs = [], [], []
-    for name, path in images:
+
+    def read(image: ImageFile):
         try:
-            gray = read_whole(path)
+            gray = read_half(image.path)
         except (ValueError, OSError, cv2.error):  # file rỗng, cụt hoặc không phải ảnh
-            visit(name, None)
-            continue
-        visit(name, gray)
-        names.append(name)
-        hashes.append(hashlib.sha256(Path(path).read_bytes()).hexdigest())
-        thumbs.append(thumbprint(gray))
-    return _Prints(names, hashes, np.array(thumbs).reshape(len(thumbs), THUMB * THUMB))
+            return image, visit(image, None), None, None
+        digest = hashlib.sha256(Path(image.path).read_bytes()).hexdigest()
+        return image, visit(image, gray), digest, thumbprint(gray)
+
+    with ThreadPoolExecutor(4) as pool:
+        rows = [(image.name, digest, thumb) for image, _, digest, thumb in pool.map(read, images) if digest]
+    thumbs = np.array([thumb for *_, thumb in rows], dtype=np.float32).reshape(len(rows), THUMB * THUMB)
+    return _Prints([name for name, *_ in rows], [digest for _, digest, _ in rows], thumbs)
 
 
 def _pairs(a: _Prints, b: _Prints, limits: QualityLimits, same_set: bool) -> list[SimilarPair]:
@@ -159,20 +171,21 @@ def _pairs(a: _Prints, b: _Prints, limits: QualityLimits, same_set: bool) -> lis
     return sorted(found, key=lambda p: (not p.exact, -p.similarity, p.first, p.second))
 
 
-def check_images(images: Iterable[tuple[str, Path]], limits: QualityLimits | None = None) -> QualityReport:
-    """images là các cặp (tên, đường dẫn)."""
+def check_images(images: Iterable[ImageFile], limits: QualityLimits | None = None) -> QualityReport:
     limits = limits or QualityLimits()
-    rows = []
+    images = list(images)
+    found: dict[str, ImageQuality] = {}
 
-    def measure(name: str, gray: np.ndarray | None) -> None:
-        rows.append(ImageQuality(name, problems=("broken",)) if gray is None else check_image(name, gray, limits))
+    def measure(image: ImageFile, gray: np.ndarray | None) -> None:
+        broken = ImageQuality(image.name, problems=("broken",))
+        found[image.name] = broken if gray is None else check_image(image.name, gray, limits, image.board)
 
     prints = _read_all(images, measure)
-    return QualityReport(rows, _pairs(prints, prints, limits, same_set=True))
+    return QualityReport([found[i.name] for i in images], _pairs(prints, prints, limits, same_set=True))
 
 
 def find_overlap(
-    images: Iterable[tuple[str, Path]], held_out: Iterable[tuple[str, Path]], limits: QualityLimits | None = None
+    images: Iterable[ImageFile], held_out: Iterable[ImageFile], limits: QualityLimits | None = None
 ) -> list[SimilarPair]:
     """Ảnh của images trùng hoặc gần giống ảnh dùng để chấm điểm. Có ảnh như vậy trong train thì điểm cao giả."""
     limits = limits or QualityLimits()

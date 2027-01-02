@@ -7,7 +7,7 @@ from app.core.config import ROOT
 
 def test_every_script_loads_common_settings():
     for script in (ROOT / "scripts").glob("*.py"):
-        if script.name != "_common.py":
+        if not script.name.startswith("_"):
             assert "from _common import" in script.read_text(encoding="utf-8"), script.name
 
 

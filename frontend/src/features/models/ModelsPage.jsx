@@ -58,7 +58,7 @@ export default function ModelsPage({ defects }) {
             <thead>
               <tr>
                 <th>Model</th><th>Precision</th><th>Recall</th><th>Nhãn không khung nào chạm</th>
-                <th>Khung không chạm nhãn nào</th><th>Bảng tốt giả lập bị báo</th><th>Thời gian mỗi ảnh</th><th>Đo lúc</th><th />
+                <th>Khung không chạm nhãn nào</th><th>Ảnh lỗi bắt được</th><th>Ảnh tốt bị báo</th><th>Thời gian mỗi ảnh</th><th>Đo lúc</th><th />
               </tr>
             </thead>
             <tbody>
@@ -76,12 +76,12 @@ export default function ModelsPage({ defects }) {
           </table>
         </div>
         <p className="hint">
-          Đo trên 2 nhóm ảnh val không chạy qua trạm, cộng ảnh tốt giả lập. “Chạm” chỉ cần hai khung chồng lên nhau một chút,
-          nên dễ hơn precision và recall. Precision và recall có số khi <code>metrics.py</code> đã viết xong.
+          Đo trên ảnh val không chạy qua trạm. “Chạm” chỉ cần hai khung chồng lên nhau một chút, còn precision và recall đòi hai
+          khung trùng nhau nhiều hơn và đúng loại. B1 không biết loại lỗi nên chỉ được chấm vị trí.
         </p>
         <p className="hint">
-          Khi so, xem model chọn epoch tốt nhất trên ảnh nào. Model train bằng bộ val đầy đủ đã nhìn thêm nhóm group77000,
-          còn bộ train lại chỉ dùng 2 nhóm ở bảng này, nên điểm của model mới có thể hơi đẹp hơn thực tế.
+          Khi so, xem model chọn epoch tốt nhất trên ảnh nào. Model đã chọn epoch trên chính ảnh val thì điểm ở bảng này hơi đẹp
+          hơn thực tế. Điểm trên tập test mới là điểm công bằng.
         </p>
       </section>
 
@@ -147,11 +147,11 @@ function ModelRow({ model, isActive, measuring, disabled, onMeasure }) {
         <>
           <td>{score(e.precision)}</td><td>{score(e.recall)}</td>
           <td>{e.untouched_labels}/{e.labels}</td><td>{e.extra_boxes}/{e.found}</td>
-          <td>{e.good_images_flagged}/{e.good_images}</td><td>{e.median_ms} ms</td>
+          <td>{e.bad_images_caught}/{e.bad_images}</td><td>{e.good_images_flagged}/{e.good_images}</td><td>{e.median_ms} ms</td>
           <td>{localTime(e.evaluated_at)}<small>ngưỡng {e.min_confidence}</small></td>
         </>
       ) : (
-        <td colSpan="7" className="not-measured">chưa đo</td>
+        <td colSpan="8" className="not-measured">chưa đo</td>
       )}
       <td>
         <button type="button" disabled={disabled} onClick={onMeasure}>

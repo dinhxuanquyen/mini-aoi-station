@@ -1,7 +1,6 @@
 import pytest
 
 from aoi.data.dataset import Box
-from aoi.evaluation import metrics
 from aoi.inspection.finding import Finding
 from app.db import retrain
 from app.services import model_registry
@@ -10,19 +9,18 @@ from app.services import model_registry
 class FakeYolo:
     """Model giả: luôn báo một khung ở góc, độ tin cậy 0.9."""
 
-    needs_template = False
+    needs_board = False
 
-    def find(self, test, template):
+    def find(self, image, board):
         return [Finding(Box(0, 0, 20, 20, 2), 0.9), Finding(Box(50, 50, 80, 80, 3), 0.1)]
 
 
 @pytest.fixture
 def yolo(client, services, monkeypatch):
-    services.settings.model_dir.mkdir()
+    services.settings.model_dir.mkdir(exist_ok=True)
     (services.settings.model_dir / "v1.pt").write_bytes(b"trong so gia")
     (services.settings.model_dir / "yolo26n.pt").write_bytes(b"ban goc tai ve")
-    real = model_registry.build_inspector
-    monkeypatch.setattr(model_registry, "build_inspector", lambda m, w=None: FakeYolo() if m == "b2" else real(m, w))
+    monkeypatch.setattr(model_registry, "YoloInspector", lambda weights: FakeYolo())
     return next(v["id"] for v in client.get("/api/models").json()["versions"] if v["name"] == "v1")
 
 
@@ -39,7 +37,7 @@ def activate(client, model_id, reason="đo thấy tốt hơn"):
 
 def test_finds_trained_models_but_not_pretrained_ones(client, yolo):
     body = client.get("/api/models").json()
-    assert [v["name"] for v in body["versions"]] == ["b1-so-mau", "v1"]
+    assert [v["name"] for v in body["versions"]] == ["b1-so-bang-tot", "v1"]
     assert body["versions"][1]["note"] == "Không có bản ghi của lần train này"
 
 
@@ -57,7 +55,7 @@ def test_switching_and_rolling_back_keeps_old_results(client, yolo):
     _, during = step(client)
     assert client.post("/api/models/rollback", json={"reason": "báo nhầm nhiều"}).status_code == 204
     _, after = step(client)
-    assert [i["model"] for i in (before, during, after)] == ["b1-so-mau", "v1", "b1-so-mau"]
+    assert [i["model"] for i in (before, during, after)] == ["b1-so-bang-tot", "v1", "b1-so-bang-tot"]
     assert client.get(f"/api/images/{during['id']}").json() == during
     assert len(during["boxes"]) == 1  # khung 0.1 nằm dưới ngưỡng nên không tính
     assert client.get("/api/models").json()["history"][0]["reason"] == "Quay về bản cũ: báo nhầm nhiều"
@@ -73,17 +71,13 @@ def test_changed_weights_are_refused(client, services, yolo):
     assert response.status_code == 409 and "thay nội dung" in response.json()["detail"]
 
 
-def test_evaluation_skips_production_group(client, yolo, monkeypatch):
-    def not_written(*_):
-        raise NotImplementedError
-
-    monkeypatch.setattr(metrics, "count_matches", not_written)
+def test_evaluation_skips_production_photos(client, yolo):
     result = client.post("/api/models/1/evaluate").json()
-    assert result["dataset"] == "val: group44000"
-    assert (result["images"], result["labels"], result["untouched_labels"]) == (3, 3, 0)
-    assert result["precision"] is None
+    assert result["dataset"] == "compare: 3 ảnh"
+    assert (result["images"], result["labels"], result["untouched_labels"]) == (3, 1, 0)
+    assert (result["bad_images"], result["bad_images_caught"]) == (1, 1)
     assert result["good_images_flagged"] == 0
-    assert client.post(f"/api/models/{yolo}/evaluate").json()["good_images_flagged"] == 3
+    assert client.post(f"/api/models/{yolo}/evaluate").json()["good_images_flagged"] == 2
 
 
 def test_wrong_images_need_complete_labels(client):

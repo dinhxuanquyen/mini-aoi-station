@@ -25,4 +25,4 @@ function explain(detail) {
 }
 
 export const pictureUrl = (imageId) => `/api/images/${imageId}/picture`;
-export const templateUrl = (imageId) => `/api/images/${imageId}/template`;
+export const referenceUrl = (imageId) => `/api/images/${imageId}/reference`;

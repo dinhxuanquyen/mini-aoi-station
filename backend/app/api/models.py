@@ -2,23 +2,15 @@
 
 from fastapi import APIRouter, HTTPException
 
-from aoi.data.split import board_group, load_train_val
 from aoi.evaluation.model_check import check_model
-from app.api.deps import Services, ServicesDep
+from app.api.deps import ServicesDep
 from app.db import models, retrain, settings
 from app.schemas.models import ReasonIn
-from app.services.conveyor import NotReadyError
+from app.services.conveyor import labeled_images
 
 router = APIRouter(prefix="/api", tags=["models"])
-
-
-def comparison_samples(services: Services) -> list:
-    """Ảnh val không thuộc hàng sản xuất, vì ảnh hàng sản xuất có thể đã vào tập train của model mới."""
-    config = services.settings
-    if not (config.data_root / "PCBData").exists():
-        raise NotReadyError("Chưa có dữ liệu DeepPCB. Chạy python scripts/download_data.py trước")
-    _, val = load_train_val(config.data_root)
-    return [s for s in val if board_group(s) not in config.line.production_groups]
+# Ảnh val không đóng vai hàng sản xuất, vì ảnh hàng sản xuất có thể đã vào tập train của model mới.
+COMPARISON = "compare"
 
 
 def find_model(db, model_id: int):
@@ -49,11 +41,10 @@ def evaluate(model_id: int, services: ServicesDep):
     with services.database.connect() as db:
         model = find_model(db, model_id)
         threshold = settings.get_thresholds(db, services.settings.thresholds).review_from
-    samples = comparison_samples(services)
-    result = check_model(services.registry.load(model), samples, threshold)
-    dataset = f"val: {', '.join(sorted({board_group(s) for s in samples}))}"
+    images = labeled_images(services.settings, COMPARISON)
+    result = check_model(services.registry.load(model), images, threshold)
     with services.database.connect() as db:
-        models.add_evaluation(db, model_id, dataset, result)
+        models.add_evaluation(db, model_id, f"{COMPARISON}: {len(images)} ảnh", result)
         return models.latest_evaluation(db, model_id)
 
 

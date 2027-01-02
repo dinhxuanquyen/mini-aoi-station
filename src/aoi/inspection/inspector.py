@@ -1,65 +1,51 @@
 """Một cửa chung để gọi B1 hoặc B2. Chọn cách nào là do phiên bản model đang dùng."""
 
-import re
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
+from aoi.data.dataset import read_image
+from aoi.inspection.alignment import load_board_specs
 from aoi.inspection.finding import Finding
-from aoi.inspection.template_compare import CompareConfig, find_defects
-
-TEMPLATE_DATASET = "yolo_template"
+from aoi.inspection.golden_compare import GoldenInspector, GoldenModel
 
 
 class Inspector(Protocol):
-    needs_template: bool
+    needs_board: bool  # True: phải biết loại mạch mới soi được
 
-    def find(self, test: np.ndarray, template: np.ndarray | None) -> list[Finding]: ...
+    def find(self, image: np.ndarray, board: str | None) -> list[Finding]: ...
 
 
-class TemplateInspector:
-    """B1: so với ảnh mẫu. Không biết loại lỗi, không có độ tin cậy."""
+class GoldenSetInspector:
+    """B1: so với các bảng tốt cùng loại. Không biết loại lỗi. Độ tin cậy là mức màu vượt khỏi khoảng của bảng tốt.
 
-    needs_template = True
+    Ném AlignmentError khi không căn được ảnh. Nơi gọi phải coi là CẦN KIỂM TRA.
+    """
 
-    def __init__(self, config: CompareConfig | None = None):
-        self.config = config or CompareConfig()
+    needs_board = True
 
-    def find(self, test: np.ndarray, template: np.ndarray | None) -> list[Finding]:
-        if template is None:
-            raise ValueError("B1 cần ảnh mẫu")
-        return [Finding(box) for box in find_defects(test, template, self.config)]
+    def __init__(self, golden_dir: Path, boards_file: Path, data_root: Path):
+        self.boards = {}
+        for board, spec in load_board_specs(boards_file).items():
+            model = GoldenModel.load(Path(golden_dir) / f"{board}.npz")
+            self.boards[board] = GoldenInspector(read_image(Path(data_root) / spec.reference), model)
+
+    def find(self, image: np.ndarray, board: str | None) -> list[Finding]:
+        if board is None:
+            raise ValueError("B1 cần biết loại mạch")
+        return self.boards[board].find(image)
 
 
 class YoloInspector:
-    """B2: YOLO. Trả về mọi khung trên 0.05 để sau này xem lại được với ngưỡng khác.
+    """B2: YOLO. Trả về mọi khung trên 0.05 để sau này xem lại được với ngưỡng khác."""
 
-    Có model được train kèm ảnh mẫu. Gọi nó như YOLO thường thì vẫn ra khung nhưng sai mà không báo lỗi,
-    nên cách gọi được chọn theo bộ dữ liệu ghi trong file trọng số, không dựa vào tên file.
-    """
+    needs_board = False
 
     def __init__(self, weights: Path, device: str = "cpu"):
-        from aoi.inspection.yolo_detector import TemplateYoloDetector, YoloDetector
+        from aoi.inspection.yolo_detector import YoloDetector  # nạp muộn vì Ultralytics nặng
 
-        self.detector = YoloDetector(weights, device=device)
-        self.needs_template = trained_with_template(self.detector.model.overrides.get("data"))
-        if self.needs_template:
-            self.detector = TemplateYoloDetector(weights, device=device)
+        self.detector = YoloDetector(weights, device)
 
-    def find(self, test: np.ndarray, template: np.ndarray | None) -> list[Finding]:
-        found = self.detector.detect(test, template) if self.needs_template else self.detector.detect(test)
-        return [Finding(d.box, d.confidence) for d in found]
-
-
-def trained_with_template(data_yaml: str | None) -> bool:
-    """Bộ dữ liệu kèm ảnh mẫu nằm trong thư mục riêng, do prepare_yolo.py --with-template tạo ra."""
-    return TEMPLATE_DATASET in re.split(r"[\\/]", str(data_yaml or ""))
-
-
-def build_inspector(method: str, weights: Path | None = None) -> Inspector:
-    if method == "b1":
-        return TemplateInspector()
-    if method == "b2" and weights is not None:
-        return YoloInspector(weights)
-    raise ValueError(f"Không biết cách kiểm tra: {method!r}")
+    def find(self, image: np.ndarray, board: str | None) -> list[Finding]:
+        return [Finding(d.box, round(d.confidence, 4)) for d in self.detector.detect(image)]

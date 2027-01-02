@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { score, whyNotComparable } from "./compare.js";
 
-const measured = { dataset: "val: group44000", min_confidence: 0.25 };
+const measured = { dataset: "compare: 10 ảnh", min_confidence: 0.25 };
 
 test("chỉ so hai lần đo cùng bộ ảnh và cùng ngưỡng", () => {
   assert.equal(whyNotComparable(measured, { ...measured }), null);

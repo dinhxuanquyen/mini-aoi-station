@@ -61,7 +61,7 @@
 .lb-panes figure { display: flex; flex-direction: column; margin: 0; min-width: 0; min-height: 0; }
 .lb-panes figcaption { color: var(--lb-muted); padding-bottom: 6px; }
 .lb-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--lb-line); background: #8b939e; }
-.lb-canvas, .lb-template { display: block; max-width: none; image-rendering: pixelated; }
+.lb-canvas, .lb-reference { display: block; max-width: none; }
 .lb-canvas { cursor: crosshair; touch-action: none; user-select: none; }
 
 .lb-box rect { fill: var(--lb-color); fill-opacity: 0.1; stroke: var(--lb-color); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
@@ -76,7 +76,7 @@
 .lb-class-list button { display: flex; align-items: center; gap: 8px; text-align: left; }
 .lb-class-list i { flex: none; width: 22px; line-height: 22px; text-align: center; font-style: normal; font-weight: 700; color: #fff; background: var(--lb-color); border-radius: 3px; }
 .lb-guide { padding: 12px; }
-.lb-guide img { width: 100%; image-rendering: pixelated; }
+.lb-guide img { width: 100%; }
 .lb-guide p { margin: 0; white-space: pre-line; }
 .lb-guide .lb-hint { color: var(--lb-muted); font-size: 12px; }
 

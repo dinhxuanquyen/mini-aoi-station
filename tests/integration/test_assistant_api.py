@@ -47,7 +47,7 @@ def test_bad_handbook_does_not_stop_the_station(station_settings, tmp_path):
     (tmp_path / "SOP-01-sai.md").write_text("quên dòng tên", encoding="utf-8")
     with TestClient(create_app(replace(station_settings, handbook_dir=tmp_path))) as client:
         assert client.get("/api/station").status_code == 200
-        response = client.post("/api/assistant/ask", json={"question": "đứt mạch"})
+        response = client.post("/api/assistant/ask", json={"question": "thiếu linh kiện"})
         assert response.status_code == 503 and "SOP-01-sai.md" in response.json()["detail"]
 
 

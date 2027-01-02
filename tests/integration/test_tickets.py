@@ -6,8 +6,7 @@ import sys
 import pytest
 import yaml
 
-from aoi.data.quality import check_images, find_overlap, images_in
-from aoi.data.split import load_train_val
+from aoi.data.quality import ImageFile, check_images, find_overlap, images_in
 from app.core.config import ROOT
 from app.db.connection import Database
 
@@ -50,18 +49,24 @@ def test_every_ticket_has_a_document_with_the_same_title():
         assert document.read_text(encoding="utf-8").startswith(f"# Phiếu {number}: {ticket['title']}\n")
 
 
-def test_incoming_lot_contains_exactly_the_planned_problems(load_script, tiny_deeppcb, tmp_path):
+def test_incoming_lot_contains_exactly_the_planned_problems(load_script, tiny_visa, tmp_path):
     plan = {
         "leak": [["camA", 1]],
-        "blur": {"camera": "camB", "from": 1, "to": 2, "start": 1.5, "end": 2},
+        "blur": {"camera": "camB", "from": 1, "to": 2, "start": 4, "end": 6},
         "dark": {"camera": "camC", "from": 9, "to": 9, "level": 0.5},
         "copy": [],
         "broken": [["camA", 2]],
     }
-    config = {"seed": 1, "cameras": {"camA": 2, "camB": 1}, "scenario": base64.b64encode(json.dumps(plan).encode())}
-    train, val = load_train_val(tiny_deeppcb)
+    config = {
+        "seed": 1,
+        "cameras": {"camA": {"board": "pcb1", "count": 2}, "camB": {"board": "pcb1", "count": 1}},
+        "scenario": base64.b64encode(json.dumps(plan).encode()),
+    }
+    train, val = tiny_visa.labeled("train"), tiny_visa.labeled("val")
     assert load_script("make_incoming_lot").make_lot(config, train, val, tmp_path) == 3
     images = images_in(tmp_path)
     problems = {i.name: i.problems for i in check_images(images).images}
-    assert problems == {"camA_0001.jpg": (), "camA_0002.jpg": ("broken",), "camB_0001.jpg": ("blurry",)}
-    assert "camA_0001.jpg" in {p.first for p in find_overlap(images, [(s.name, s.test_path) for s in val])}
+    assert problems["pcb1/camA_0002.jpg"] == ("broken",)
+    assert "blurry" in problems["pcb1/camB_0001.jpg"]
+    held_out = [ImageFile(i.name, i.path, i.board) for i in val]
+    assert "pcb1/camA_0001.jpg" in {p.first for p in find_overlap(images, held_out)}

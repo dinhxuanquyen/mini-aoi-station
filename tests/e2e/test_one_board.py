@@ -1,4 +1,4 @@
-"""Một bảng mạch đi trọn hệ thống, rồi truy ngược lại từ số seri."""
+"""Một tấm mạch đi trọn hệ thống, rồi truy ngược lại từ số seri."""
 
 from aoi.inspection.decision import Verdict
 
@@ -16,16 +16,16 @@ def test_board_from_scan_to_qc_and_back(client, fixed_rules):
     for tile in board["images"]:
         image = client.get(f"/api/images/{tile['id']}").json()
         for box in image["boxes"]:
-            body = {"action": "confirmed", "detection_id": box["id"], "class_id": 1, "note": "đứt hẳn"}
+            body = {"action": "confirmed", "detection_id": box["id"], "class_id": 1, "note": "mất hẳn"}
             assert client.post(f"/api/images/{image['id']}/reviews", json=body).status_code == 200
         assert client.post(f"/api/images/{image['id']}/reviews", json={"action": "image_done"}).status_code == 200
 
         # Ảnh nào, model nào, ngưỡng nào, ai nói gì, mất bao lâu: đều tìm lại được.
         again = client.get(f"/api/images/{image['id']}").json()
-        assert again["model"] == "b1-so-mau"
+        assert again["model"] == "b1-so-bang-tot"
         assert (again["review_from"], again["fail_from"]) == (0.33, 0.77)
-        assert again["source_name"].startswith("77000") and again["duration_ms"] > 0
-        assert again["done"] and all(b["review"]["note"] == "đứt hẳn" for b in again["boxes"])
+        assert again["source_name"].startswith("pcb1_") and again["duration_ms"] > 0
+        assert again["done"] and all(b["review"]["note"] == "mất hẳn" for b in again["boxes"])
 
     assert client.get("/api/boards", params={"show": "waiting"}).json() == []
     assert client.get(f"/api/boards/{board['id']}").json()["final_verdict"] == "FAIL"

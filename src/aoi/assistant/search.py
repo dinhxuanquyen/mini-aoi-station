@@ -25,7 +25,7 @@ STOPWORDS = frozenset(
 
 
 def fold(text: str) -> str:
-    """Bỏ dấu tiếng Việt: "đứt mạch" thành "dut mach"."""
+    """Bỏ dấu tiếng Việt: "cong chân" thành "cong chan"."""
     decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
@@ -34,10 +34,11 @@ def _aliases() -> list[tuple[re.Pattern, str]]:
     """Hỏi bằng tên tiếng Trung hoặc tiếng Anh thì hiểu như tên tiếng Việt."""
     pairs = []
     for name in DEFECT_NAMES.values():
-        pairs.append((re.compile(re.escape(name.zh)), f" {name.vi} "))
+        for zh in name.zh.split("/"):
+            pairs.append((re.compile(re.escape(zh)), f" {name.vi} "))
         pairs.append((re.compile(rf"\b{re.escape(name.en)}\b"), f" {name.vi} "))
-    pairs.append((re.compile(r"\bmouse bite\b"), " chuột cắn "))
-    pairs.append((re.compile(r"\bpinhole\b"), " lỗ kim "))
+    for other, class_id in (("缺件", 1), (r"\b(?:solder )?bridg(?:e|ing)\b", 2), ("脚翘", 3)):
+        pairs.append((re.compile(other), f" {DEFECT_NAMES[class_id].vi} "))
     return pairs
 
 
@@ -52,7 +53,7 @@ def words(text: str) -> list[str]:
 
 
 def terms(tokens: list[str]) -> list[str]:
-    """Thêm cặp từ đứng cạnh nhau, vì nhiều từ tiếng Việt gồm hai tiếng: "gai đồng" khác "đồng thừa"."""
+    """Thêm cặp từ đứng cạnh nhau, vì nhiều từ tiếng Việt gồm hai tiếng: "thiếc thừa" khác "thừa chân"."""
     return tokens + [f"{a} {b}" for a, b in zip(tokens, tokens[1:], strict=False)]
 
 

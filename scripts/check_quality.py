@@ -1,7 +1,7 @@
 """Tìm ảnh hỏng, mờ, tối, trùng trong một tập ảnh.
 
-python scripts/check_quality.py --split train            # ảnh DeepPCB
-python scripts/check_quality.py --folder data/incoming/lo-06   # lô ảnh mới nhận
+python scripts/check_quality.py --split train            # ảnh VisA
+python scripts/check_quality.py --folder data/assembly/incoming/lo-06   # lô ảnh mới nhận
 
 Luôn so thêm với val và test, vì ảnh trùng với hai tập này mà đem train thì điểm số cao giả.
 """
@@ -11,15 +11,14 @@ import csv
 import sys
 from pathlib import Path
 
-from _common import DATA_ROOT, STEP6_DIR
-from aoi.data.quality import QualityLimits, check_images, find_overlap, images_in
-from aoi.data.split import load_part
+from _common import QUALITY_DIR, visa
+from aoi.data.quality import ImageFile, QualityLimits, check_images, find_overlap, images_in
 
-NAMES = {"broken": "hỏng, không mở được", "blank": "trắng trơn hoặc đen kịt", "blurry": "mờ", "dark": "tối"}
+NAMES = {"broken": "hỏng, không mở được", "blank": "trơn một màu", "blurry": "mờ", "dark": "tối"}
 
 
-def deeppcb(part: str) -> list[tuple[str, Path]]:
-    return [(s.name, s.test_path) for s in load_part(DATA_ROOT, part)]
+def visa_files(part: str) -> list[ImageFile]:
+    return [ImageFile(i.name, i.path, i.board) for i in visa().labeled(part)]
 
 
 def main() -> None:
@@ -29,10 +28,9 @@ def main() -> None:
     source.add_argument("--folder", type=Path)
     defaults = QualityLimits()
     parser.add_argument("--min-sharpness", type=float, default=defaults.min_sharpness)
-    parser.add_argument("--min-brightness", type=float, default=defaults.min_brightness)
     parser.add_argument("--min-similarity", type=float, default=defaults.min_similarity)
     args = parser.parse_args()
-    limits = QualityLimits(args.min_sharpness, args.min_brightness, args.min_similarity)
+    limits = QualityLimits(min_sharpness=args.min_sharpness, min_similarity=args.min_similarity)
 
     if args.folder:
         label = args.folder.resolve().name
@@ -40,7 +38,7 @@ def main() -> None:
         if not images:
             sys.exit(f"Không có ảnh nào trong {args.folder}")
     else:
-        label, images = args.split, deeppcb(args.split)
+        label, images = args.split, visa_files(args.split)
 
     report = check_images(images, limits)
     lines = [
@@ -54,7 +52,7 @@ def main() -> None:
         )
     groups = [("Cặp trùng trong tập này", report.pairs)]
     groups += [
-        (f"Cặp trùng với {other}", find_overlap(images, deeppcb(other), limits))
+        (f"Cặp trùng với {other}", find_overlap(images, visa_files(other), limits))
         for other in ("val", "test")
         if other != args.split
     ]
@@ -63,11 +61,11 @@ def main() -> None:
         lines.append(f"{title}: {exact} cặp giống hệt, {len(pairs) - exact} cặp gần giống")
         lines += [f"  {p.first} ~ {p.second} ({'giống hệt' if p.exact else p.similarity})" for p in pairs[:20]]
 
-    STEP6_DIR.mkdir(parents=True, exist_ok=True)
+    QUALITY_DIR.mkdir(parents=True, exist_ok=True)
     text = "\n".join(lines)
     print(text)
-    (STEP6_DIR / f"quality_{label}.txt").write_text(text + "\n", encoding="utf-8")
-    with open(STEP6_DIR / f"quality_{label}.csv", "w", newline="", encoding="utf-8-sig") as file:
+    (QUALITY_DIR / f"quality_{label}.txt").write_text(text + "\n", encoding="utf-8")
+    with open(QUALITY_DIR / f"quality_{label}.csv", "w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(["name", "sharpness", "brightness", "problems"])
         writer.writerows([i.name, i.sharpness, i.brightness, " ".join(i.problems)] for i in report.images)

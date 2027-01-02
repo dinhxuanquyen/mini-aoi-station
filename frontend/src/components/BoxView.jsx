@@ -69,7 +69,7 @@ export default function BoxView({ src, alt, boxes = [], selected, onSelect, onDr
         >
           <image href={src} width={size.width} height={size.height} />
           {boxes.map((box) => {
-            const scale = zoom || 0.75;
+            const scale = zoom || 500 / size.width;
             const above = box.y1 > 20 / scale;
             const right = box.x1 > size.width * 0.6;
             return (

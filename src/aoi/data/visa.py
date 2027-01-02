@@ -15,8 +15,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from aoi.data.dataset import Box
-from aoi.data.defect_names import ASSEMBLY_NAMES
+from aoi.data.dataset import Box, LabeledImage, read_image
+from aoi.data.defect_names import DEFECT_NAMES
+from aoi.data.visa_split import load_split_file
 
 BOARDS = ("pcb1", "pcb2", "pcb3", "pcb4")
 OFFICIAL_SPLIT = "2cls_highshot.csv"
@@ -31,7 +32,7 @@ MASK_CODES = {
 }
 # Có trong VisA nhưng không train, không chấm: "wrong place" quá ít ảnh, "dirt" ranh giới không rõ.
 IGNORED = frozenset({"wrong place", "dirt"})
-CLASS_IDS = {name.en: class_id for class_id, name in ASSEMBLY_NAMES.items()}
+CLASS_IDS = {name.en: class_id for class_id, name in DEFECT_NAMES.items()}
 
 JOIN_SIZE = 15  # các mảnh của một vùng lỗi cách nhau dưới khoảng này (pixel) được gộp vào một khung
 MIN_AREA = 30  # mảnh nhỏ hơn chừng này pixel là vết vụn khi tô vùng lỗi
@@ -64,21 +65,6 @@ def load_photos(root: Path) -> list[Photo]:
     return sorted(photos, key=lambda p: p.name)
 
 
-def read_color(path: Path) -> np.ndarray:
-    """Đọc ảnh màu, thứ tự kênh xanh dương, xanh lá, đỏ. Dùng imdecode vì đường dẫn Windows có thể có dấu."""
-    image = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise ValueError(f"Không đọc được ảnh: {path}")
-    return image
-
-
-def read_mask(path: Path) -> np.ndarray:
-    mask = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
-    if mask is None:
-        raise ValueError(f"Không đọc được vùng lỗi: {path}")
-    return mask
-
-
 def mask_to_boxes(mask: np.ndarray, board: str) -> tuple[list[Box], list[Box]]:
     """Đổi vùng lỗi thành khung. Trả về (khung có loại từ 1 đến 6, khung của loại bị bỏ qua với mã 0)."""
     codes = MASK_CODES[board]
@@ -109,9 +95,33 @@ def load_boxes(root: Path, photo: Photo) -> tuple[list[Box], list[Box]]:
     """(khung lỗi, khung bỏ qua) của một ảnh. Ảnh tốt trả về hai danh sách rỗng."""
     if photo.mask is None:
         return [], []
-    return mask_to_boxes(read_mask(Path(root) / photo.mask), photo.board)
+    return mask_to_boxes(read_image(Path(root) / photo.mask, cv2.IMREAD_GRAYSCALE), photo.board)
 
 
-def label_line(box: Box) -> str:
-    """Cùng kiểu dòng nhãn với DeepPCB, nên yolo_format.py dùng được cho cả hai bộ ảnh."""
-    return f"{box.x1} {box.y1} {box.x2} {box.y2} {box.class_id}"
+@dataclass(frozen=True)
+class VisaDataset:
+    """Bộ ảnh VisA cùng cách chia tập của dự án (configs/visa_split.csv)."""
+
+    root: Path
+    split_file: Path
+
+    def exists(self) -> bool:
+        return (self.root / "split_csv" / OFFICIAL_SPLIT).is_file()
+
+    def photos(self, part: str) -> list[Photo]:
+        """part là train, val, test, line hoặc compare.
+
+        val gồm hai phần rời nhau: line đóng vai hàng sản xuất chạy qua trạm, compare dùng để so model cũ với mới.
+        """
+        split = load_split_file(self.split_file)
+        return [p for p in load_photos(self.root) if part in split[p.name]]
+
+    def labeled(self, part: str) -> list[LabeledImage]:
+        """Ảnh kèm nhãn. Bỏ ảnh chỉ có loại lỗi không chấm, vì coi nó là tốt hay là lỗi đều sai."""
+        found = []
+        for photo in self.photos(part):
+            labels, ignored = load_boxes(self.root, photo)
+            if photo.is_good or labels:
+                path = self.root / photo.image
+                found.append(LabeledImage(photo.name, path, photo.board, tuple(labels), tuple(ignored), photo.name))
+        return found

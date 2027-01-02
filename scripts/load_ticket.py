@@ -2,7 +2,7 @@
 
 python scripts/load_ticket.py 1
 
-Dữ liệu trạm đang dùng trong data/station/ không bị đụng tới.
+Dữ liệu trạm đang dùng trong data/assembly/station/ không bị đụng tới.
 """
 
 import argparse
@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument("number", type=int, choices=list(tickets), help="số phiếu")
     number = parser.parse_args().number
 
-    folder = ROOT / "data" / "tickets" / f"{number:02d}"
+    folder = ROOT / "data" / "assembly" / "tickets" / f"{number:02d}"
     relative = folder.relative_to(ROOT).as_posix()
     if (folder / "ticket.txt").exists():
         print(f"Phiếu {number} đã có trong {relative}. Muốn làm lại từ đầu thì xóa thư mục đó rồi nạp lại.")

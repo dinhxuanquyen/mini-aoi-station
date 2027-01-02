@@ -8,7 +8,7 @@ OPEN, SHORT = Box(0, 0, 9, 9, 1), Box(20, 20, 29, 29, 2)
 
 @pytest.fixture
 def calls(monkeypatch):
-    """Thay hàm của Quyền bằng hàm giả trả số cố định, để test riêng phần cộng dồn và lọc loại."""
+    """Hàm giả trả số cố định, để test riêng phần cộng dồn và lọc loại."""
     seen = []
 
     def fake_count(labels, found):

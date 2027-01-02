@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
 
-from aoi.data.dataset import Box, parse_label_line
-from aoi.data.defect_names import ASSEMBLY_NAMES
+from aoi.data.dataset import Box, label_line, parse_label_line
+from aoi.data.defect_names import DEFECT_NAMES
 from aoi.data.similar_boards import similar_pairs
-from aoi.data.visa import IGNORED, MASK_CODES, Photo, label_line, load_photos, mask_to_boxes
-from aoi.data.visa_split import DROPPED, group_similar, load_split_file, make_split, save_split
+from aoi.data.visa import IGNORED, MASK_CODES, Photo, load_photos, mask_to_boxes
+from aoi.data.visa_split import DROPPED, group_similar, load_split_file, make_split, pick_line, save_split
 
 
 def mask_with(*areas):
@@ -17,7 +17,7 @@ def mask_with(*areas):
 
 
 def test_every_mask_code_has_a_class_or_is_ignored():
-    known = {name.en for name in ASSEMBLY_NAMES.values()} | IGNORED
+    known = {name.en for name in DEFECT_NAMES.values()} | IGNORED
     assert all(set(codes.values()) <= known for codes in MASK_CODES.values())
 
 
@@ -51,7 +51,7 @@ def test_drops_specks_and_rejects_unknown_codes():
         mask_to_boxes(mask_with((5, 10, 10, 50, 50)), "pcb1")
 
 
-def test_label_line_is_readable_by_the_deeppcb_reader():
+def test_label_line_can_be_read_back():
     box = Box(1, 2, 30, 40, 6)
     assert parse_label_line(label_line(box)) == box
 
@@ -96,8 +96,33 @@ def test_similar_photos_never_cross_parts():
 def test_split_is_repeatable_and_survives_saving(tmp_path):
     split = make_split(photos(20), [])
     assert make_split(photos(20), []) == split
-    save_split(tmp_path / "split.csv", split)
-    assert load_split_file(tmp_path / "split.csv") == split
+    val = [name for name, part in split.items() if part == "val"]
+    save_split(tmp_path / "split.csv", split, {val[0]})
+    loaded = load_split_file(tmp_path / "split.csv")
+    assert {name: part for name, (part, _) in loaded.items()} == split
+    assert loaded[val[0]] == ("val", "line") and loaded[val[1]] == ("val", "compare")
+
+
+def test_production_photos_come_from_val_and_never_share_a_board_with_the_rest():
+    all_photos = photos(60)
+    split = dict.fromkeys([p.name for p in all_photos], "val") | {"pcb1_good_0000": "train"}
+    names = [p.name for p in all_photos]
+    line = pick_line(all_photos, [(names[1], names[2]), (names[2], names[3])], split)
+    assert 18 <= len(line) <= 20 and names[0] not in line
+    assert len({names[1], names[2], names[3]} & line) in (0, 3)
+
+
+def test_dataset_gives_photos_with_labels_by_part(tiny_visa):
+    sizes = {part: len(tiny_visa.photos(part)) for part in ("train", "val", "line", "compare", "test")}
+    assert sizes == {"train": 7, "val": 11, "line": 8, "compare": 3, "test": 3}
+    bad, *good = tiny_visa.labeled("compare")
+    assert bad.boxes == (Box(220, 170, 260, 210, 1),) and bad.board == "pcb1" and not bad.is_good
+    assert all(i.is_good and i.path.is_file() for i in good)
+
+
+def test_split_file_keeps_production_and_comparison_apart(tiny_visa):
+    line, compare = ({p.name for p in tiny_visa.photos(part)} for part in ("line", "compare"))
+    assert not line & compare
 
 
 def test_similar_pairs_compares_marks_not_the_common_board():

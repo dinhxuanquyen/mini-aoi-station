@@ -1,113 +1,99 @@
-"""Bảng so B1 với B2: precision, recall, thời gian, báo nhầm trên bảng ĐẠT giả lập.
+"""Bảng so B1, B2 và dùng cả hai, trên cùng một tập ảnh.
 
 python scripts/compare_methods.py --name v1 --conf 0.25                # xem trên tập val
 python scripts/compare_methods.py --name v1 --conf 0.25 --split test   # chấm lần cuối, chỉ chạy khi đã chốt
 
-Thay 0.25 bằng ngưỡng đã chọn từ tune_b2.py. Cần metrics.py (bài tự viết 2).
+Thay 0.25 bằng ngưỡng đã chọn từ tune_b2.py.
 """
 
 import argparse
-import platform
-import statistics
-import sys
-import time
+from dataclasses import replace
 
 import numpy as np
-import torch
 
-from _common import DATA_ROOT, MODEL_DIR, STEP2_DIR
-from aoi.data.dataset import CLASS_NAMES, load_labels, load_split, read_gray
-from aoi.data.split import load_train_val
-from aoi.evaluation.comparison import exercises_ready, score, score_by_class
-from aoi.inspection.template_compare import find_defects
-from aoi.inspection.yolo_detector import keep_confident, open_detector
-from aoi.simulation.good_board import make_good_board
+from _common import REPORTS, visa
+from _methods import run_b1, run_b2, save_boxes
+from aoi.data.defect_names import DEFECT_NAMES
+from aoi.evaluation.model_check import Inspected, summarize
 
-SEED = 2024
-WARM_UP = 3
+SEED, PANELS, PANEL_SIZE = 2024, 4000, 8
 
 
-def run(inspect, pairs):
-    """Soi mọi cặp (ảnh, mẫu). Trả về khung của từng ảnh và thời gian trung vị, tính bằng ms."""
-    for test, template in pairs[:WARM_UP]:
-        inspect(test, template)
-    found, times = [], []
-    for test, template in pairs:
-        start = time.perf_counter()
-        found.append(inspect(test, template))
-        times.append((time.perf_counter() - start) * 1000)
-    return found, statistics.median(times)
+def both(b1: Inspected, b2: Inspected) -> Inspected:
+    """Gộp khung của hai cách. Một trong hai báo là đủ để đưa cho người xem."""
+    return replace(b2, findings=b1.findings + b2.findings, ms=b1.ms + b2.ms, failed=b1.failed)
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--name", default="v1", help="tên model trong models/")
-    parser.add_argument("--conf", type=float, required=True, help="ngưỡng tin cậy đã chọn trên tập val")
-    parser.add_argument("--split", choices=["val", "test"], default="val")
-    return parser.parse_args()
+def good_panels_held(results: list[Inspected], conf: float) -> float:
+    """Phần tấm gồm 8 mạch tốt cùng loại bị giữ lại, khi bốc ngẫu nhiên 4.000 tấm từ kết quả từng ảnh."""
+    flags = {}
+    for r in results:
+        if r.image.is_good:
+            held = r.failed or any(f.confidence is None or f.confidence >= conf for f in r.findings)
+            flags.setdefault(r.image.board, []).append(held)
+    rng = np.random.default_rng(SEED)
+    boards = sorted(flags)
+    picks = (flags[boards[i % len(boards)]] for i in range(PANELS))
+    return sum(any(rng.choice(f, PANEL_SIZE, replace=False)) for f in picks) / PANELS
+
+
+def percent(value: float) -> str:
+    return f"{value * 100:.1f}%".replace(".", ",")
 
 
 def main() -> None:
-    args = parse_args()
-    if not exercises_ready():
-        sys.exit("Chưa đo được: hãy viết src/aoi/evaluation/metrics.py, rồi chạy pytest tests/exercises.")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--name", required=True, help="tên model trong models/")
+    parser.add_argument("--conf", type=float, required=True, help="ngưỡng tin cậy đã chọn trên tập val")
+    parser.add_argument("--split", choices=["val", "test"], default="val")
+    args = parser.parse_args()
 
-    samples = load_split(DATA_ROOT, "test") if args.split == "test" else load_train_val(DATA_ROOT)[1]
-    pairs = [(read_gray(s.test_path), read_gray(s.template_path)) for s in samples]
-    labels = [load_labels(s.label_path) for s in samples]
-    rng = np.random.default_rng(SEED)
-    good = [(make_good_board(template, rng), template) for _, template in pairs]
-
-    methods = {"B1 so mẫu (CPU)": find_defects}
-    devices = {"CPU": "cpu", "GPU": "0"} if torch.cuda.is_available() else {"CPU": "cpu"}
-    for label, device in devices.items():
-        detect = open_detector(MODEL_DIR / f"{args.name}.pt", device, min_confidence=args.conf)
-        methods[f"B2 YOLO ({label})"] = lambda test, template, d=detect: keep_confident(d(test, template), args.conf)
+    images = visa().labeled(args.split)
+    b1, b2 = run_b1(images), run_b2(args.name, images)
+    methods = {"B1 so bảng tốt": b1, f"B2 YOLO `{args.name}`": b2}
+    methods["Cả hai"] = [both(x, y) for x, y in zip(b1, b2, strict=True)]
+    scores = {name: summarize(results, args.conf) for name, results in methods.items()}
 
     lines = [
-        f"# So B1 với B2 trên tập {args.split}",
+        f"# So các cách kiểm tra trên tập {args.split}",
         "",
-        f"{len(samples)} ảnh, model `{args.name}`, ngưỡng tin cậy {args.conf}. Khớp khi IoU > 0,33, chỉ chấm vị trí.",
+        f"{len(images)} ảnh, ngưỡng {args.conf}. Khớp khi IoU > 0,33, chỉ chấm vị trí.",
         "",
-        "| Cách kiểm tra | Precision | Recall | Đúng | Báo nhầm | Bỏ sót | Thời gian | Bảng ĐẠT giả lập bị báo |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Cách | Precision | Recall | Ảnh lỗi bắt được | Ảnh tốt bị báo | Tấm 8 mạch tốt bị giữ | Thời gian |",
+        "|---|---|---|---|---|---|---|",
     ]
-    results = {}
-    for name, inspect in methods.items():
-        found, ms = run(inspect, pairs)
-        results[name] = list(zip(labels, found, strict=True))
-        s = score(results[name])
-        false_boards = sum(bool(inspect(*pair)) for pair in good)
+    for name, s in scores.items():
         lines.append(
-            f"| {name} | {s.precision:.4f} | {s.recall:.4f} | {s.tp} | {s.fp} | {s.fn} "
-            f"| {ms:.1f} ms | {false_boards} / {len(good)} |"
+            f"| {name} | {percent(s['precision'])} | {percent(s['recall'])} "
+            f"| {s['bad_images_caught']} / {s['bad_images']} | {s['good_images_flagged']} / {s['good_images']} "
+            f"| {percent(good_panels_held(methods[name], args.conf))} | {s['median_ms']:.0f} ms |"
         )
-
-    b1 = score_by_class(next(iter(results.values())), same_class=False)
-    b2 = score_by_class(list(results.values())[-1], same_class=True)
+    s1, s2, s3 = scores.values()
     lines += [
         "",
-        "Theo loại lỗi. Với B2, đoán sai loại cũng tính là sai. B1 không biết loại nên chỉ có recall.",
+        "Nhãn không có khung nào chạm vào, theo loại lỗi. Hai cột cuối chấm YOLO cả vị trí lẫn loại.",
         "",
-        "| Loại | Số nhãn | B1 recall | B2 precision | B2 recall |",
-        "|---|---|---|---|---|",
+        "| Loại | Số nhãn | B1 sót | B2 sót | Cả hai sót | B2 precision | B2 recall |",
+        "|---|---|---|---|---|---|---|",
     ]
-    for c, name in CLASS_NAMES.items():
-        count = b2[c].tp + b2[c].fn
-        lines.append(f"| {name} | {count} | {b1[c].recall:.4f} | {b2[c].precision:.4f} | {b2[c].recall:.4f} |")
-    gpu = f", GPU {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else ""
+    for i, name in DEFECT_NAMES.items():
+        c1, c2, c3 = (s["classes"][i] for s in (s1, s2, s3))
+        lines.append(
+            f"| {name.vi} | {c2['labels']} | {c1['untouched']} | {c2['untouched']} | {c3['untouched']} "
+            f"| {percent(c2['precision'] or 0)} | {percent(c2['recall'])} |"
+        )
     lines += [
         "",
-        f"Thời gian là trung vị mỗi ảnh, không tính đọc file, bỏ {WARM_UP} ảnh đầu. "
-        f"Máy {platform.system()}, {platform.processor() or platform.machine()}{gpu}.",
-        "Bảng ĐẠT là ảnh mẫu được làm lệch và nhiễu bằng máy tính, không phải ảnh chụp thật.",
+        "Ảnh lỗi bắt được: có ít nhất một khung chạm nhãn. Thời gian là trung vị mỗi ảnh, không tính đọc file.",
+        f"Tấm 8 mạch: bốc ngẫu nhiên {PANELS} tấm từ các ảnh tốt cùng loại, chỉ cần một mạch bị báo là giữ cả tấm.",
     ]
     text = "\n".join(lines) + "\n"
     print(text)
-    target = STEP2_DIR / args.name / f"b1_vs_b2_{args.split}.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    print(f"Đã lưu {target}")
+    folder = REPORTS / "compare"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{args.name}_{args.split}.md").write_text(text, encoding="utf-8")
+    save_boxes(b1, folder / f"b1_{args.split}.csv")
+    save_boxes(b2, folder / f"{args.name}_{args.split}.csv")
 
 
 if __name__ == "__main__":

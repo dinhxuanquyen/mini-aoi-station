@@ -46,15 +46,12 @@ def by_type(db: sqlite3.Connection, where: dict) -> list[dict]:
 
 
 def qc_scores(outcomes: dict[str, int]) -> dict:
-    """Precision, recall theo lời QC, tính bằng hàm Quyền viết trong metrics.py. Chưa tính được thì trả None."""
+    """Precision, recall theo lời QC, tính bằng hàm trong metrics.py. Chưa tính được thì trả None."""
     tp, fp, fn = outcomes["confirmed"], outcomes["false_alarm"], outcomes["missed"]
     scores = {"precision": None, "recall": None, "note": None}
     if tp + fp + fn == 0:
         return {**scores, "note": "QC chưa xác nhận khung nào"}
-    try:
-        precision, recall = metrics.precision_recall(tp, fp, fn)
-    except NotImplementedError:
-        return {**scores, "note": "chờ viết hàm precision_recall trong src/aoi/evaluation/metrics.py"}
+    precision, recall = metrics.precision_recall(tp, fp, fn)
     # Mẫu số bằng 0 thì con số đó không có nghĩa, không in 0%.
     return {
         "precision": precision if tp + fp else None,
@@ -86,12 +83,12 @@ def weekly_report(db: sqlite3.Connection, config: AlertConfig, stations: tuple[s
     lines = [
         f"# Báo cáo tuần {start:%d/%m/%Y} đến {end - timedelta(days=1):%d/%m/%Y}",
         "",
-        "Số liệu từ bảng mạch giả lập, không phải nhà máy thật.",
+        "Tấm mạch được ghép từ ảnh VisA, không phải sản lượng nhà máy thật.",
         "",
         "| Chỉ số | Kết quả |",
         "|---|---|",
         f"| Bảng đã kiểm tra | {total['boards']} |",
-        f"| Ảnh nhỏ đã kiểm tra | {totals['images']} |",
+        f"| Ảnh mạch đã kiểm tra | {totals['images']} |",
         f"| Bảng có khung lỗi máy báo | {total['flagged']} |",
         f"| ĐẠT / LỖI / CẦN KIỂM TRA | {total['passed']} / {total['failed']} / {total['review']} |",
         f"| Bảng chưa có quyết định | {undecided} |",

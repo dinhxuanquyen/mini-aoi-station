@@ -10,4 +10,5 @@ class Finding:
     """Một chỗ máy nghi là lỗi."""
 
     box: Box  # class_id = 0 khi máy không biết loại (B1)
-    confidence: float | None = None  # từ 0 đến 1; None khi máy không tự chấm điểm (B1)
+    # Từ 0 đến 1. B2: model tự chấm. B1: màu vượt xa khoảng của bảng tốt tới đâu. None: máy không chấm được.
+    confidence: float | None = None

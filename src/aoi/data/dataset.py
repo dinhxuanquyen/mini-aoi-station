@@ -1,17 +1,17 @@
-"""Đọc bộ dữ liệu DeepPCB: danh sách ảnh, ảnh mẫu, ảnh kiểm tra, nhãn."""
+"""Khung lỗi, tên loại lỗi, đọc và ghi ảnh. Phần riêng của bộ ảnh VisA nằm ở visa.py."""
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image
 
 from aoi.data.defect_names import DEFECT_NAMES
 
-# Tên gốc của DeepPCB theo mã loại lỗi.
+# Tên tiếng Anh theo mã loại lỗi.
 CLASS_NAMES = {class_id: name.en for class_id, name in DEFECT_NAMES.items()}
 
 
@@ -27,42 +27,24 @@ class Box:
 
 
 @dataclass(frozen=True)
-class Sample:
-    """Một bảng mạch: ảnh cần kiểm tra, ảnh mẫu chuẩn và file nhãn."""
+class LabeledImage:
+    """Một ảnh kèm nhãn đúng, từ bộ ảnh gốc, từ QC hoặc từ trang gán nhãn."""
 
     name: str
-    test_path: Path
-    template_path: Path
-    label_path: Path
+    path: Path
+    board: str  # loại mạch, ví dụ pcb1
+    boxes: tuple[Box, ...] = ()  # rỗng nghĩa là ảnh tốt, dạy model đừng báo nhầm
+    ignored: tuple[Box, ...] = ()  # có lỗi nhưng thuộc loại không chấm: máy báo ở đây không tính là báo nhầm
+    source_name: str = ""  # ảnh gốc, khi ảnh này là bản chụp giả lập của nó
 
-
-def load_split(data_root: Path, split: str) -> list[Sample]:
-    """Đọc trainval.txt hoặc test.txt.
-
-    File danh sách ghi "xxx.jpg", nhưng trên đĩa là "xxx_test.jpg" và
-    "xxx_temp.jpg", nên phải tự ghép lại tên.
-    """
-    pcb = Path(data_root) / "PCBData"
-    samples = []
-    for line in (pcb / f"{split}.txt").read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        image_rel, label_rel = line.split()
-        image = pcb / image_rel
-        samples.append(
-            Sample(
-                name=image.stem,
-                test_path=image.with_name(f"{image.stem}_test.jpg"),
-                template_path=image.with_name(f"{image.stem}_temp.jpg"),
-                label_path=pcb / label_rel,
-            )
-        )
-    return samples
+    @property
+    def is_good(self) -> bool:
+        return not self.boxes and not self.ignored
 
 
 def parse_label_line(line: str) -> Box:
-    """Đọc một dòng nhãn. README gốc ghi dấu phẩy, file thật dùng dấu cách."""
-    parts = re.split(r"[,\s]+", line.strip())
+    """Đọc dòng "x1 y1 x2 y2 loại"."""
+    parts = line.split()
     if len(parts) != 5:
         raise ValueError(f"Dòng nhãn phải có 5 số: {line!r}")
     x1, y1, x2, y2, class_id = map(int, parts)
@@ -73,17 +55,25 @@ def parse_label_line(line: str) -> Box:
     return Box(x1, y1, x2, y2, class_id)
 
 
-def load_labels(path: Path) -> list[Box]:
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-    return [parse_label_line(line) for line in lines if line.strip()]
+def label_line(box: Box) -> str:
+    return f"{box.x1} {box.y1} {box.x2} {box.y2} {box.class_id}"
 
 
-def read_gray(path: Path) -> np.ndarray:
-    """Đọc ảnh xám. Dùng imdecode vì cv2.imread lỗi với đường dẫn có dấu trên Windows."""
-    image = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+def read_image(path: Path, flags: int = cv2.IMREAD_COLOR) -> np.ndarray:
+    """Đọc ảnh màu, thứ tự kênh xanh dương, xanh lá, đỏ.
+
+    Dùng imdecode vì cv2.imread lỗi với đường dẫn có dấu trên Windows.
+    """
+    image = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), flags)
     if image is None:
         raise ValueError(f"Không đọc được ảnh: {path}")
     return image
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    """(rộng, cao), chỉ đọc phần đầu file nên nhanh hơn mở cả ảnh."""
+    with Image.open(path) as image:
+        return image.size
 
 
 def write_image(path: Path, image: np.ndarray) -> None:

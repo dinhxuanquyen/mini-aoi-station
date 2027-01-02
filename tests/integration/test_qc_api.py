@@ -11,7 +11,7 @@ def board(client):
 
 @pytest.fixture
 def image(client, board):
-    """Ảnh nhỏ có lỗi trong bảng."""
+    """Ảnh mạch có lỗi trong tấm."""
     found = next(i for i in board["images"] if i["box_count"])
     return client.get(f"/api/images/{found['id']}").json()
 
@@ -43,9 +43,9 @@ def test_changing_mind_keeps_history(client, services, image):
 
 def test_corrected_box_is_stored_next_to_machine_box(client, image):
     box = image["boxes"][0]
-    new = {"x1": 88, "y1": 98, "x2": 112, "y2": 112}
+    new = {"x1": 221, "y1": 170, "x2": 260, "y2": 210}
     saved = review(client, image, action="confirmed", detection_id=box["id"], box=new).json()["boxes"][0]
-    assert saved["x1"] == box["x1"] and saved["review"]["x1"] == 88
+    assert saved["x1"] == box["x1"] and saved["review"]["x1"] == 221
 
 
 def test_missed_box_is_separate_and_removable(client, image):
@@ -91,7 +91,7 @@ def test_rejects_box_of_another_image_or_outside(client, board, image):
     other = next(i for i in board["images"] if i["id"] != image["id"])
     box_id = image["boxes"][0]["id"]
     assert review(client, other, action="confirmed", detection_id=box_id).status_code == 409
-    outside = {"x1": 150, "y1": 150, "x2": 250, "y2": 190}
+    outside = {"x1": 450, "y1": 150, "x2": 550, "y2": 190}
     assert review(client, image, action="missed", box=outside).status_code == 409
 
 
@@ -108,7 +108,7 @@ def test_board_result_follows_qc(client, fixed_rules, request):
     assert client.get(f"/api/boards/{board['id']}").json()["final_verdict"] == "PASS"
 
 
-def test_queue_moves_board_from_waiting_to_reviewed(client, no_rules, board, image):
+def test_queue_moves_board_from_waiting_to_reviewed(client, broken_rules, board, image):
     def serials(show):
         return [b["serial"] for b in client.get("/api/boards", params={"show": show}).json()]
 

@@ -47,8 +47,8 @@ CREATE TABLE IF NOT EXISTS board_images (
     row INTEGER NOT NULL,
     col INTEGER NOT NULL,
     file TEXT NOT NULL,           -- đường dẫn tính từ thư mục trạm
-    template TEXT,                -- đường dẫn tính từ thư mục DeepPCB, NULL là không có mẫu
-    source_name TEXT NOT NULL,    -- ảnh DeepPCB gốc
+    board_type TEXT,              -- loại mạch, ví dụ pcb1, NULL là trạm không đọc được
+    source_name TEXT NOT NULL,    -- ảnh VisA gốc
     sim_has_defect INTEGER NOT NULL,  -- sự thật của phần giả lập, máy không đọc cột này
     UNIQUE (board_id, row, col)
 );
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS inspections (
     review_from REAL NOT NULL,    -- ngưỡng lúc kiểm tra, đổi ngưỡng sau này không làm đổi dòng cũ
     fail_from REAL NOT NULL,
     verdict TEXT,
-    problem TEXT CHECK (problem IN ('bad_image', 'no_template', 'size_mismatch')),  -- không soi được
+    problem TEXT CHECK (problem IN ('bad_image', 'no_board_type', 'not_aligned')),  -- không soi được
     note TEXT,                    -- vì sao chưa có quyết định
     brightness REAL,              -- độ sáng trung bình của ảnh, từ 0 đến 255
     duration_ms REAL,
