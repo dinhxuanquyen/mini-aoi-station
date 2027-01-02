@@ -12,6 +12,7 @@ __pycache__/
 *.egg-info/
 # Trọng số model
 *.pt
+/models/golden/
 runs/
 # File nén để gửi, không đưa lên GitHub
 *.zip

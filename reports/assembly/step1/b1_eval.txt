@@ -1,0 +1,9 @@
+Ảnh val: 580 tốt, 54 lỗi. Không căn được: 0 []. Bỏ qua vì chỉ có loại lỗi không chấm: 2
+Cấu hình: GoldenConfig(tolerance=0, merge_size=22, padding=14)
+Ảnh TỐT bị báo lỗi: 41/580 (pcb1 7/134, pcb2 11/150, pcb3 10/150, pcb4 13/146)
+Ảnh LỖI được báo đúng ít nhất một chỗ: 48/54 (pcb1 11/12, pcb2 13/15, pcb3 15/15, pcb4 9/12)
+Khung nhãn không có khung B1 nào chạm vào: 49/110
+  theo loại: missing 3/11, solder 18/44, bent 2/8, scratch 21/33, extra 2/4, damage 3/10
+Khung B1 trên ảnh lỗi không chạm nhãn nào: 37
+Thời gian mỗi ảnh, không tính đọc file: trung vị 41 ms, chậm nhất 54 ms, máy Linux x86_64, chỉ CPU
+Precision / recall: chưa đo (chờ Quyền viết src/aoi/evaluation/metrics.py)
