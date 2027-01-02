@@ -31,3 +31,6 @@ node_modules/
 !/reports/quality/quality_train.txt
 !/reports/quality/quality_val.txt
 !/reports/quality/quality_test.txt
+# Bảng khung từng ảnh và ảnh vẽ lỗi, chạy lại script là có
+/reports/compare/*.csv
+/reports/errors/
