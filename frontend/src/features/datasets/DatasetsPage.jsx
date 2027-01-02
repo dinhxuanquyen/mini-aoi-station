@@ -160,7 +160,7 @@ function Parts({ parts, defects }) {
                 {parts.map((p) => <td key={p.name}>{p.classes[id] ?? 0}</td>)}
               </tr>
             ))}
-            <tr><th scope="row">Loại bảng</th>{parts.map((p) => <td key={p.name}>{p.boards.length}</td>)}</tr>
+            <tr><th scope="row">Loại bảng</th>{parts.map((p) => <td key={p.name}>{Object.keys(p.boards).length}</td>)}</tr>
           </tbody>
         </table>
       </div>

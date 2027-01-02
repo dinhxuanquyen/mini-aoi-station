@@ -13,7 +13,7 @@ from aoi.data.yolo_format import label_line_to_yolo
         ("0 0 64 128 6", 640, 640, "5 0.050000 0.100000 0.100000 0.200000"),
         # Ảnh không vuông: dễ lộ lỗi chia nhầm chiều rộng với chiều cao.
         ("100 50 300 150 2", 1000, 500, "1 0.200000 0.200000 0.200000 0.200000"),
-        # Nhãn thật trong DeepPCB: 00041000.txt, dòng đầu.
+        # Một nhãn thật, tính tay trước để so.
         ("466 441 493 470 3", 640, 640, "2 0.749219 0.711719 0.042187 0.045312"),
     ],
 )
