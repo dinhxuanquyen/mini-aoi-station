@@ -2,7 +2,7 @@
 
 **Người gửi:** tổ trưởng QC. **Mức độ:** làm trong ngày.
 
-> Từ 6 giờ đến 18 giờ ngày 11/01, máy báo có khung lỗi ở 27/180 bảng. Từ 18 giờ đến 2 giờ sáng là 50/120 bảng.
+> Từ 6 giờ đến 18 giờ ngày 11/01, máy báo có khung lỗi ở 40/180 bảng. Từ 18 giờ đến 2 giờ sáng là 56/120 bảng.
 > Ca đêm nói máy báo bậy, ca ngày nói ca đêm làm hỏng hàng. Bên nào đúng?
 
 **Nạp dữ liệu:** `python scripts/load_ticket.py 1`

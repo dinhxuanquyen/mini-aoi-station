@@ -5,7 +5,7 @@ import BoxCanvas from "./BoxCanvas.jsx";
 import "./labeling.css";
 
 const STATUS = { new: "Chưa gán", draft: "Đang làm", approved: "Đã duyệt" };
-const ZOOMS = [0.5, 1, 2, 3];
+const ZOOMS = [0.3, 0.5, 1, 2];
 
 export default function LabelingPage() {
   const [classes, setClasses] = useState([]);
@@ -15,7 +15,7 @@ export default function LabelingPage() {
   const [history, setHistory] = useState([]); // các bản trước đó, cho nút Hoàn tác
   const [selected, setSelected] = useState(null);
   const [classId, setClassId] = useState(1);
-  const [zoom, setZoom] = useState(0.5);
+  const [zoom, setZoom] = useState(0.3);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -207,7 +207,7 @@ export default function LabelingPage() {
         {doc && (
           <div className="lb-panes">
             <figure>
-              <figcaption>Ảnh kiểm tra: kéo chuột để vẽ khung</figcaption>
+              <figcaption>Ảnh chụp: kéo chuột để vẽ khung</figcaption>
               <div ref={left} className="lb-scroll" onScroll={() => syncScroll(left, right)}>
                 <BoxCanvas
                   src={imageUrl(doc.name, "photo")}

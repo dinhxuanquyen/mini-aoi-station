@@ -169,7 +169,7 @@ export default function StationPage({ defects }) {
           <h2><Bi k="model" /></h2>
           <p className="strong">{state.model.name}</p>
           {state.model.method === "b1" && (
-            <p className="hint">Cách so mẫu không tự chấm độ tin cậy và không biết loại lỗi, nên ngưỡng dưới đây chưa có tác dụng.</p>
+            <p className="hint">Cách này không biết loại lỗi. Độ tin cậy của nó là mức màu vượt khỏi khoảng của bảng tốt, không phải xác suất.</p>
           )}
         </section>
         <Thresholds

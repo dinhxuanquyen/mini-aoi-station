@@ -6,7 +6,7 @@
   --lb-accent: #0b5cad;
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr) 270px;
-  height: 100%;
+  height: calc(100vh - 47px);
   min-height: 560px;
   color: var(--lb-ink);
   background: #fff;
