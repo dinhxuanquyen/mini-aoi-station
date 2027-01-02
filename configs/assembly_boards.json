@@ -1,0 +1,6 @@
+{
+  "pcb1": {"reference": "pcb1/Data/Images/Normal/0000.JPG", "body": [196, 324, 1134, 730], "area": [156, 150, 1174, 770]},
+  "pcb2": {"reference": "pcb2/Data/Images/Normal/0000.JPG", "body": [178, 322, 1128, 742], "area": [138, 150, 1168, 782]},
+  "pcb3": {"reference": "pcb3/Data/Images/Normal/0000.JPG", "body": [390, 324, 1098, 644], "area": [220, 284, 1360, 820]},
+  "pcb4": {"reference": "pcb4/Data/Images/Normal/0000.JPG", "body": [400, 242, 1108, 790], "area": [330, 202, 1148, 830]}
+}

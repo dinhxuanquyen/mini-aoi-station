@@ -19,3 +19,10 @@ STEP2_DIR = ROOT / "reports" / "step2"
 STEP3_DIR = ROOT / "reports" / "step3"
 STEP6_DIR = ROOT / "reports" / "step6"
 STEP7_DIR = ROOT / "reports" / "step7"
+
+# Kiểm linh kiện và mối hàn, bộ ảnh VisA.
+VISA_ROOT = ROOT / "data" / "VisA"
+VISA_SPLIT = ROOT / "configs" / "visa_split.csv"
+VISA_BOARDS = ROOT / "configs" / "assembly_boards.json"
+GOLDEN_DIR = MODEL_DIR / "golden"
+ASSEMBLY_DIR = ROOT / "reports" / "assembly"

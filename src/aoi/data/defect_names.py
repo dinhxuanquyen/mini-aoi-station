@@ -1,11 +1,14 @@
-"""Tên 6 loại lỗi bằng tiếng Anh, tiếng Việt và tiếng Trung. Nguồn: docs/defect-glossary.md."""
+"""Tên các loại lỗi bằng tiếng Anh, tiếng Việt và tiếng Trung. Nguồn: docs/defect-glossary.md, docs/assembly-dataset.md.
+
+Trạm đang chạy vẫn dùng DEFECT_NAMES (bảng trần). ASSEMBLY_NAMES thay vào khi trạm chuyển sang kiểm linh kiện.
+"""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class DefectName:
-    en: str  # tên gốc trong DeepPCB
+    en: str  # tên dùng trong code
     vi: str
     zh: str  # chữ giản thể
     pinyin: str
@@ -24,4 +27,14 @@ DEFECT_NAMES = {
     4: DefectName("spur", "gai đồng", "毛刺", "máocì"),
     5: DefectName("copper", "đồng thừa", "残铜", "cántóng"),
     6: DefectName("pin-hole", "lỗ kim", "针孔", "zhēnkǒng"),
+}
+
+# Lỗi linh kiện và mối hàn, gom từ bộ ảnh VisA. Mã vẫn từ 1 đến 6 như bảng trần.
+ASSEMBLY_NAMES = {
+    1: DefectName("missing", "thiếu linh kiện", "漏件", "lòujiàn"),
+    2: DefectName("solder", "thiếc thừa, dính chân", "多锡/连锡", "duōxī/liánxī"),
+    3: DefectName("bent", "cong chân, bẻ lệch", "引脚弯曲", "yǐnjiǎo wānqū"),
+    4: DefectName("scratch", "xước", "刮伤", "guāshāng"),
+    5: DefectName("extra", "vật lạ", "异物", "yìwù"),
+    6: DefectName("damage", "linh kiện hỏng", "元件损坏", "yuánjiàn sǔnhuài"),
 }

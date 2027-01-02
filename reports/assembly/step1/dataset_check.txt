@@ -1,0 +1,19 @@
+Ảnh: 4416, tốt 4016, lỗi 400
+Không căn được: 0 []
+Cặp ảnh rất giống nhau: 307, gom thành 51 nhóm, nhóm lớn nhất 104 ảnh
+
+Ảnh tốt / ảnh lỗi theo tập:
+  train: pcb1 400/37, pcb2 451/45, pcb3 452/45, pcb4 434/45
+  val: pcb1 134/12, pcb2 150/15, pcb3 150/15, pcb4 146/14
+  test: pcb1 402/40, pcb2 400/40, pcb3 402/40, pcb4 402/40
+  dropped: pcb1 68/11, pcb2 0/0, pcb3 2/0, pcb4 23/1
+
+Ảnh có lỗi / khung lỗi theo loại:
+  1 missing: train 48/107, val 8/11, test 35/67, dropped 1/1
+  2 solder: train 64/128, val 23/44, test 56/110, dropped 8/13
+  3 bent: train 15/19, val 6/8, test 26/36, dropped 3/4
+  4 scratch: train 31/41, val 19/33, test 29/48, dropped 0/0
+  5 extra: train 16/18, val 4/4, test 9/11, dropped 0/0
+  6 damage: train 9/10, val 5/10, test 14/16, dropped 1/1
+Ảnh lỗi chỉ có loại bị bỏ qua (wrong place, dirt): 12
+Cạnh ngắn của khung: {'từ 20 px': 577, 'nhỏ hơn 20 px': 163}
